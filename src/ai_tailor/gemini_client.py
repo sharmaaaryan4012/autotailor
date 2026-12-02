@@ -71,7 +71,7 @@ class ResumePatch(BaseModel):
             "unless the role is explicitly Systems/HPC."
         ),
     )
-    selected_projects: list[Literal["DEX", "PLANSIGHT", "SKYRIPPLE", "TOUDM", "NETRESCUE", "PACKETLENS"]] = Field(
+    selected_projects: list[Literal["DEX", "PLANSIGHT", "SKYRIPPLE", "TOUDM", "NETRESCUE", "PACKETLENS", "QROUTE", "INDIAUNPACKED", "BLENDR"]] = Field(
         ...,
         description="Exactly 2 or 3 projects that best fit the job description.",
     )
@@ -135,10 +135,11 @@ Your job is to read the provided Job Description (JD) and perform ONLY three tas
 
 3. Project Selection:
    - Based on the Job Description, select EXACTLY 2 or 3 projects from the available list that demonstrate the most relevant skills.
-   - For systems/infrastructure roles, prefer NETRESCUE, PACKETLENS, or TOUDM.
-   - For modeling/AI roles, prefer PLANSIGHT, SKYRIPPLE, or DEX.
+   - For systems/infrastructure/compiler roles, prefer NETRESCUE, PACKETLENS, QROUTE, or TOUDM.
+   - For modeling/AI/scientific simulation roles, prefer PLANSIGHT, SKYRIPPLE, BLENDR, QROUTE, or DEX.
+   - For frontend/full-stack/data visualization roles, prefer INDIAUNPACKED, BLENDR, QROUTE, or DEX.
    - You must output exactly 2 or 3 project IDs.
-   - Available projects: DEX, PLANSIGHT, SKYRIPPLE, TOUDM, NETRESCUE, PACKETLENS.
+   - Available projects: DEX, PLANSIGHT, SKYRIPPLE, TOUDM, NETRESCUE, PACKETLENS, QROUTE, INDIAUNPACKED, BLENDR.
 
 Return ONLY valid JSON matching the requested schema.
 """

@@ -155,8 +155,8 @@ flowchart TB
 ### 1. Clone and Install Dependencies
 
 ```bash
-git clone https://github.com/sharmaaaryan4012/AutoTailor.git
-cd AutoTailor
+git clone https://github.com/sharmaaaryan4012/autotailor.git
+cd autotailor
 
 # Create and activate virtual environment
 python3 -m venv .venv

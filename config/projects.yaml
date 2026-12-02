@@ -2,32 +2,31 @@ projects:
   DEX:
     header: <div class="row bold"><span>Dex | <a href="https://dex.saaryan.com">dex.saaryan.com</a></span><span>Oct 2026 &ndash; Present</span></div>
     bullets_4:
-    - Engineered a voice-to-CRM native iOS app in Swift 6 and FastAPI, cutting capture latency 52% via multimodal audio
-    - Enforced Pydantic schemas in FastAPI, ensuring 100% valid JSON contact extractions across 10,000 voice memos
-    - Built private on-device iOS calendar entity extraction in Swift via Apple NLTagger, running sub-5ms NER offline
-    - Architected local-first SwiftData and Apple CloudKit persistence in iOS, reducing central database costs to $0/mo
+    - Engineered a voice-to-CRM native iOS app in Swift 6 and FastAPI, turning voice memos into contacts in 1 LLM call
+    - Enforced a bi-temporal Pydantic knowledge graph via Gemini constrained decoding, blocking stale-memory overwrites
+    - Built on-device iOS calendar entity extraction in Swift via Apple NLTagger, pushing meeting briefs 15 min ahead
+    - Architected local-first SwiftData and Apple CloudKit persistence behind a stateless API, with no server database
     bullets_3:
-    - Engineered a voice-to-CRM native iOS app in Swift 6 and FastAPI, cutting capture latency 52% via multimodal audio
-    - Enforced Pydantic schemas in FastAPI, ensuring 100% valid JSON contact extractions across 10,000 voice memos
-    - Built private on-device iOS calendar entity extraction in Swift via Apple NLTagger, running sub-5ms NER offline
+    - Engineered a voice-to-CRM native iOS app in Swift 6 and FastAPI, turning voice memos into contacts in 1 LLM call
+    - Enforced a bi-temporal Pydantic knowledge graph via Gemini constrained decoding, blocking stale-memory overwrites
+    - Built on-device iOS calendar entity extraction in Swift via Apple NLTagger, pushing meeting briefs 15 min ahead
     bullets_2:
-    - Engineered a voice-to-CRM native iOS app in Swift 6 and FastAPI, cutting capture latency 52% via multimodal audio
-    - Enforced Pydantic schemas in FastAPI, ensuring 100% valid JSON contact extractions across 10,000 voice memos
+    - Engineered a voice-to-CRM native iOS app in Swift 6 and FastAPI, turning voice memos into contacts in 1 LLM call
+    - Enforced a bi-temporal Pydantic knowledge graph via Gemini constrained decoding, blocking stale-memory overwrites
   PLANSIGHT:
-    header: <div class="row bold"><span>PlanSight | <a href="https://github.com/sharmaaaryan4012/PlanSight">github.com/sharmaaaryan4012/PlanSight</a></span><span>Nov
-      2026</span></div>
+    header: <div class="row bold"><span>PlanSight | <a href="https://github.com/sharmaaaryan4012/plansight">github.com/sharmaaaryan4012/plansight</a></span><span>Nov 2026</span></div>
     bullets_4:
-    - Developed an architectural floor-plan VLM pipeline, cutting processing latency 65% and API token spend by 70%
-    - Constructed a deterministic Shapely geometry engine, isolating 100% of spatial hallucinations on CPU in under 5ms
+    - Developed an architectural floor-plan VLM pipeline in Gemini, extracting rooms, doors and connectivity graphs
+    - Constructed a deterministic Shapely geometry engine on CPU, catching degenerate polygons and overlapping rooms
     - Enforced strict Pydantic schemas during VLM decoding, guaranteeing 100% structurally valid vector graph outputs
-    - Extracted room geometries and door connectivity graphs from unannotated floor plan images with zero human input
+    - Added multi-model failover for 503 outages and 37 pytest tests covering geometry invariants and mocked VLM calls
     bullets_3:
-    - Developed an architectural floor-plan VLM pipeline, cutting processing latency 65% and API token spend by 70%
-    - Constructed a deterministic Shapely geometry engine, isolating 100% of spatial hallucinations on CPU in under 5ms
+    - Developed an architectural floor-plan VLM pipeline in Gemini, extracting rooms, doors and connectivity graphs
+    - Constructed a deterministic Shapely geometry engine on CPU, catching degenerate polygons and overlapping rooms
     - Enforced strict Pydantic schemas during VLM decoding, guaranteeing 100% structurally valid vector graph outputs
     bullets_2:
-    - Developed an architectural floor-plan VLM pipeline, cutting processing latency 65% and API token spend by 70%
-    - Constructed a deterministic Shapely geometry engine, isolating 100% of spatial hallucinations on CPU in under 5ms
+    - Developed an architectural floor-plan VLM pipeline in Gemini, extracting rooms, doors and connectivity graphs
+    - Constructed a deterministic Shapely geometry engine on CPU, catching degenerate polygons and overlapping rooms
   SKYRIPPLE:
     header: <div class="row bold"><span>SkyRipple | <a href="https://skyripple.saaryan.com">skyripple.saaryan.com</a></span><span>Oct 2026 &ndash; Nov 2026</span></div>
     bullets_4:
@@ -43,47 +42,86 @@ projects:
     - Modeled 582,000 BTS flight legs in a Python discrete-event simulation, cutting cascade compute from 212s to 18s
     - Orchestrated multi-agent operations recovery workflows, unlocking $145,000 in simulated airline disruption savings
   TOUDM:
-    header: <div class="row bold"><span>The Open Universal Data Marketplace | <a href="https://github.com/sharmaaaryan4012/OpenDataMarketplace-showcase">github.com/sharmaaaryan4012/OpenDataMarketplace-showcase</a></span><span>Oct
-      2026</span></div>
+    header: <div class="row bold"><span>The Open Universal Data Marketplace | <a href="https://toudm.saaryan.com">toudm.saaryan.com</a></span><span>Oct 2026 &ndash; Present</span></div>
     bullets_4:
-    - Architected a zero-trust tabular data marketplace, dropping 100% of non-loopback egress via kernel eBPF hooks
-    - Trained TabDDPM diffusion models to generate synthetic preview data, achieving <0.10 KS statistical distance
-    - Isolated untrusted buyer ML compute inside AWS Nitro Enclaves, verifying SHA-256 digests and PCR attestations
-    - Enforced strict zero raw data exposure by keeping all records resident inside the provider private cloud VPC
+    - Built a compute-to-data marketplace where buyers train on private tables in AWS Nitro Enclaves, never seeing rows
+    - Implemented TabDDPM diffusion in PyTorch for synthetic previews, scoring 0.973 fidelity on held-out rows, 0 copied
+    - Designed X25519/AES-256-GCM sealing shared by a Go enclave agent and Python, so the broker only relays ciphertext
+    - Modeled jobs as a lease-based Postgres state machine with Stripe manual-capture escrow, charging only on success
     bullets_3:
-    - Architected a zero-trust tabular data marketplace, dropping 100% of non-loopback egress via kernel eBPF hooks
-    - Trained TabDDPM diffusion models to generate synthetic preview data, achieving <0.10 KS statistical distance
-    - Isolated untrusted buyer ML compute inside AWS Nitro Enclaves, verifying SHA-256 digests and PCR attestations
+    - Built a compute-to-data marketplace where buyers train on private tables in AWS Nitro Enclaves, never seeing rows
+    - Implemented TabDDPM diffusion in PyTorch for synthetic previews, scoring 0.973 fidelity on held-out rows, 0 copied
+    - Designed X25519/AES-256-GCM sealing shared by a Go enclave agent and Python, so the broker only relays ciphertext
     bullets_2:
-    - Architected a zero-trust tabular data marketplace, dropping 100% of non-loopback egress via kernel eBPF hooks
-    - Trained TabDDPM diffusion models to generate synthetic preview data, achieving <0.10 KS statistical distance
+    - Built a compute-to-data marketplace where buyers train on private tables in AWS Nitro Enclaves, never seeing rows
+    - Implemented TabDDPM diffusion in PyTorch for synthetic previews, scoring 0.973 fidelity on held-out rows, 0 copied
   NETRESCUE:
-    header: <div class="row bold"><span>NetRescue | <a href="https://github.com/sharmaaaryan4012/NetRescue">github.com/sharmaaaryan4012/NetRescue</a></span><span>Sept
-      2026</span></div>
+    header: <div class="row bold"><span>NetRescue | <a href="https://github.com/sharmaaaryan4012/netrescue">github.com/sharmaaaryan4012/netrescue</a></span><span>Sept 2026</span></div>
     bullets_4:
-    - Benchmarked STP failover convergence across Open vSwitch and Mininet topologies under automated link disruption
-    - Engineered dual-threshold hysteresis state machines, eliminating 100% of false recoveries from link flapping
+    - Built a Python fault-injection harness on Mininet and Open vSwitch to benchmark STP failover on diamond topologies
+    - Engineered dual-threshold hysteresis state machines (3 failures, 3s stabilization) to reject flapping recoveries
     - Built a non-blocking probe engine using POSIX monotonic clocks, removing sub-ms distortion from NTP adjustments
-    - Implemented automated O(1) teardown routines and atomic serialization, ensuring zero leaked network resources
+    - Implemented guaranteed teardown and write-once O_EXCL exports, preventing leaked namespaces and trial overwrites
     bullets_3:
-    - Benchmarked STP failover convergence across Open vSwitch and Mininet topologies under automated link disruption
-    - Engineered dual-threshold hysteresis state machines, eliminating 100% of false recoveries from link flapping
+    - Built a Python fault-injection harness on Mininet and Open vSwitch to benchmark STP failover on diamond topologies
+    - Engineered dual-threshold hysteresis state machines (3 failures, 3s stabilization) to reject flapping recoveries
     - Built a non-blocking probe engine using POSIX monotonic clocks, removing sub-ms distortion from NTP adjustments
     bullets_2:
-    - Benchmarked STP failover convergence across Open vSwitch and Mininet topologies under automated link disruption
-    - Engineered dual-threshold hysteresis state machines, eliminating 100% of false recoveries from link flapping
+    - Built a Python fault-injection harness on Mininet and Open vSwitch to benchmark STP failover on diamond topologies
+    - Engineered dual-threshold hysteresis state machines (3 failures, 3s stabilization) to reject flapping recoveries
   PACKETLENS:
-    header: <div class="row bold"><span>PacketLens | <a href="https://github.com/sharmaaaryan4012/PacketLens">github.com/sharmaaaryan4012/PacketLens</a></span><span>Oct
-      2026</span></div>
+    header: <div class="row bold"><span>PacketLens | <a href="https://github.com/sharmaaaryan4012/packetlens">github.com/sharmaaaryan4012/packetlens</a></span><span>Oct 2026</span></div>
     bullets_4:
-    - Constructed a zero-dependency Python PCAP/PCAPNG parser, unpacking raw binary captures in under 8ms on the CPU
+    - Constructed a zero-dependency Python PCAP/PCAPNG parser, unpacking both byte orders at microsecond or ns precision
     - Reconstructed bidirectional TCP flows to detect 3x duplicate ACKs, retransmissions, and flow latency anomalies
     - Decoded QinQ VLAN tags, IPv4/IPv6, and TCP headers directly from raw binary bytes without external libraries
     - Linked all diagnostic findings to exact packet indices, exporting schema-versioned JSON and CSV incident reports
     bullets_3:
-    - Constructed a zero-dependency Python PCAP/PCAPNG parser, unpacking raw binary captures in under 8ms on the CPU
+    - Constructed a zero-dependency Python PCAP/PCAPNG parser, unpacking both byte orders at microsecond or ns precision
     - Reconstructed bidirectional TCP flows to detect 3x duplicate ACKs, retransmissions, and flow latency anomalies
     - Decoded QinQ VLAN tags, IPv4/IPv6, and TCP headers directly from raw binary bytes without external libraries
     bullets_2:
-    - Constructed a zero-dependency Python PCAP/PCAPNG parser, unpacking raw binary captures in under 8ms on the CPU
+    - Constructed a zero-dependency Python PCAP/PCAPNG parser, unpacking both byte orders at microsecond or ns precision
     - Reconstructed bidirectional TCP flows to detect 3x duplicate ACKs, retransmissions, and flow latency anomalies
+  QROUTE:
+    header: <div class="row bold"><span>QRoute | <a href="https://qroute.saaryan.com">qroute.saaryan.com</a></span><span>Nov 2026</span></div>
+    bullets_4:
+    - Built a from-scratch Python quantum compiler targeting Superconducting, Trapped-Ion, and Neutral-Atom 16q chips
+    - Engineered a SABRE-style lookahead SWAP router in NetworkX, cutting 5q QFT SWAPs by 60%-86% across sparse grids
+    - Implemented NumPy Euler gate decompositions and peephole passes, verified via 49 exact unitary equivalence tests
+    - Developed a parallel DAG noise estimator and Next.js SVG dashboard modeling T2 decoherence and ESP in real time
+    bullets_3:
+    - Built a from-scratch Python quantum compiler targeting Superconducting, Trapped-Ion, and Neutral-Atom 16q chips
+    - Engineered a SABRE-style lookahead SWAP router in NetworkX, cutting 5q QFT SWAPs by 60%-86% across sparse grids
+    - Implemented NumPy Euler gate decompositions and peephole passes, verified via 49 exact unitary equivalence tests
+    bullets_2:
+    - Built a from-scratch Python quantum compiler targeting Superconducting, Trapped-Ion, and Neutral-Atom 16q chips
+    - Engineered a SABRE-style lookahead SWAP router in NetworkX, cutting 5q QFT SWAPs by 60%-86% across sparse grids
+  INDIAUNPACKED:
+    header: <div class="row bold"><span>India Unpacked | <a href="https://indiaunpacked.saaryan.com">indiaunpacked.saaryan.com</a></span><span>Nov 2026 &ndash; Dec 2026</span></div>
+    bullets_4:
+    - Shipped an Astro and Three.js site mapping who appoints whom in India, with 89 cited edges across 163 static pages
+    - Designed a build-time validator that blocks deploys on uncited edges, dangling references or bad seat totals
+    - Fetched Parliament rosters via Digital Sansad APIs and verified 27 of 31 state Assemblies against official rolls
+    - Modeled Delhi's Central Vista in Three.js with instanced meshes and accessible labels, plus SVG hemicycles
+    bullets_3:
+    - Shipped an Astro and Three.js site mapping who appoints whom in India, with 89 cited edges across 163 static pages
+    - Designed a build-time validator that blocks deploys on uncited edges, dangling references or bad seat totals
+    - Fetched Parliament rosters via Digital Sansad APIs and verified 27 of 31 state Assemblies against official rolls
+    bullets_2:
+    - Shipped an Astro and Three.js site mapping who appoints whom in India, with 89 cited edges across 163 static pages
+    - Designed a build-time validator that blocks deploys on uncited edges, dangling references or bad seat totals
+  BLENDR:
+    header: <div class="row bold"><span>Blendr | <a href="https://blendr.saaryan.com">blendr.saaryan.com</a></span><span>Dec 2026</span></div>
+    bullets_4:
+    - Built a playlist-to-DJ-set engine in FastAPI and Next.js, performing bar-locked DJ routines on Demucs audio stems
+    - Recovered 813 training hand-overs from 39 real DJ sets by stem-separating each mix and solving a segmentation DP
+    - Trained gradient-boosted cue rankers that put a DJ's real exit in the top 3 36% of the time vs 12% at random
+    - Scaled training to 39 DJ sets and moved bars to true downbeats, lifting hand-over pair AUC from 0.52 to 0.64
+    bullets_3:
+    - Built a playlist-to-DJ-set engine in FastAPI and Next.js, performing bar-locked DJ routines on Demucs audio stems
+    - Recovered 813 training hand-overs from 39 real DJ sets by stem-separating each mix and solving a segmentation DP
+    - Trained gradient-boosted cue rankers that put a DJ's real exit in the top 3 36% of the time vs 12% at random
+    bullets_2:
+    - Built a playlist-to-DJ-set engine in FastAPI and Next.js, performing bar-locked DJ routines on Demucs audio stems
+    - Trained gradient-boosted cue rankers that put a DJ's real exit in the top 3 36% of the time vs 12% at random

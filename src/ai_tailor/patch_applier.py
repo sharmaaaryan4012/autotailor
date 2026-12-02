@@ -355,7 +355,7 @@ def _build_projects_html(selected_projects: list[str], projects_db: dict) -> str
         layout = ["bullets_3", "bullets_2", "bullets_2"]
     else:
         chosen = clean_projects[:]
-        fallback_order = ["TOUDM", "SKYRIPPLE", "PLANSIGHT", "DEX", "NETRESCUE", "PACKETLENS"]
+        fallback_order = ["TOUDM", "SKYRIPPLE", "PLANSIGHT", "QROUTE", "DEX", "NETRESCUE", "PACKETLENS", "BLENDR", "INDIAUNPACKED"]
         for fb in fallback_order:
             if len(chosen) == 2:
                 break
