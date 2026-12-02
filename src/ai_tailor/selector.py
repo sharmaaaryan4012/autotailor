@@ -21,11 +21,10 @@ from dataclasses import dataclass, field
 from src.ai_tailor.inventory import Inventory, TRACKS
 from src.ai_tailor.jd_matcher import JDMatch, JDMatcher
 
-# Bullet layouts that fill the 10-line project budget.
-LAYOUTS: dict[int, tuple[int, ...]] = {2: (4, 4), 3: (3, 2, 2)}
-
-# Auto mode picks 3 projects unless the third-best scores under this share of the second-best.
-THIRD_PROJECT_RATIO = 0.4
+# Bullet layouts for the projects section. The page has room for 12 project lines
+# (headers + bullets, every bullet one line): 3 projects = 3 + 4+3+2 = 12 lines.
+# 2 projects can show at most 4+4 = 10 lines, so auto mode always picks 3.
+LAYOUTS: dict[int, tuple[int, ...]] = {2: (4, 4), 3: (4, 3, 2)}
 
 
 class SelectionError(ValueError):
@@ -208,15 +207,7 @@ def choose_projects(inv: Inventory, match: JDMatch, pins: list[str],
 
     ranked = [pid for pid in _rank(inv, scores) if pid not in pins and pid not in exclude]
     if count is None:
-        need = 3 - len(pins)
-        filler = ranked[:need]
-        # Fall back to 2 projects when the third pick is a weak match.
-        if len(pins) + len(filler) == 3:
-            all_picks = pins + filler
-            second = sorted((scores[p][0] for p in all_picks), reverse=True)[1]
-            third_id = filler[-1]
-            if second > 0 and scores[third_id][0] < THIRD_PROJECT_RATIO * second:
-                filler = filler[:-1]
+        filler = ranked[: 3 - len(pins)]
         count = len(pins) + len(filler)
     else:
         filler = ranked[: count - len(pins)]

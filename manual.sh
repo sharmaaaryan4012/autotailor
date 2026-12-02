@@ -21,7 +21,7 @@ Headers you can put at the top of the input file (all optional), then --- and th
   Skills:           Swift, Go            skills to put first (must be in config/skills.yaml)
   Exclude Projects: PacketLens           keep off this resume
   Exclude Skills:   R
-  Project Count:    2 or 3               2 = 4+4 bullets, 3 = 3+2+2; blank = automatic
+  Project Count:    2 or 3               3 = 4+3+2 bullets (default, fills the page), 2 = 4+4
   Track:            ai or ds             only changes the certifications line
   URL:              https://...          apply link for Discord
 

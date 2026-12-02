@@ -327,7 +327,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--batch", type=Path, metavar="DIR",
                         help="Tailor every .txt file in DIR (same format as manual_input.txt)")
     parser.add_argument("--project-count", type=int, choices=[2, 3],
-                        help="Force 2 projects (4+4 bullets) or 3 (3+2+2)")
+                        help="Force 2 projects (4+4 bullets) or 3 (4+3+2, the default)")
     parser.add_argument("--track", choices=["ai", "ds", "AI_ENGINEERING", "DATA_SCIENCE"],
                         help="Track (only changes the certifications line)")
     parser.add_argument("--jd", help="Job description text")

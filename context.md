@@ -46,7 +46,7 @@ Always use `.venv/bin/python` (the scripts do this automatically).
 ## Resume engine (`src/ai_tailor/`, deterministic)
 - `inventory.py`: loads and cross-validates `config/skills.yaml` (the only skills that may appear, each with `evidence`), `config/projects.yaml` (fixed bullets + `skills`/`topics`/`bullet_tags`) and `config/experience.yaml` (tags for experience bullets).
 - `jd_matcher.py`: finds inventory skills/topics in the JD with word-boundary regex, weighted by JD section (requirements 2.0, responsibilities 1.5, other/preferred 1.0, About Us/benefits ignored). Also lists unclaimed tools (`not_claimed`) as gaps.
-- `selector.py`: projects = pins, then IDF-weighted tag overlap, then `priority`; 2 projects (4+4 bullets) or 3 (3+2+2). Within a project the first bullet always shows and other slots go to the best-matching bullets. Skills per line = pins, always-on, JD matches, defaults, within `max_chars`.
+- `selector.py`: projects = pins, then IDF-weighted tag overlap, then `priority`; 3 projects by default (4+3+2 bullets = 12 lines, which fills the page) or 2 if asked (4+4). Within a project the first bullet always shows and other slots go to the best-matching bullets. Skills per line = pins, always-on, JD matches, defaults, within `max_chars`.
 - `builder.py`: fills the `<!-- ID: SKILLS_* -->`, `SKILLS_CERT` and `PROJECTS_START` slots of the base resume, reorders experience bullets within each role (never removes or rewords), then `audit()` re-checks everything came from the config files.
 - `src/renderer/pdf_generator.py`: Playwright prints A4; rejects >1 page and any line that runs past the right margin. `src/renderer/ats_check.py` reads the PDF back to confirm skills, project names and links survived.
 

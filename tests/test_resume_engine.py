@@ -171,7 +171,7 @@ def test_build_fills_slots_and_passes_audit(inv):
     html = build_resume(base, plan, inv)
     assert "SwiftUI" in html
     projects = html.split("<!-- ID: PROJECTS_START -->", 1)[1]
-    assert projects.count("<li>") == 7
+    assert projects.count("<li>") == 9
     assert inv.projects["DEX"].header in projects
     report = format_report(plan, inv, "Acme", "iOS Engineer")
     assert "DEX" in report and "pinned" not in report.split("Projects:")[1].split("Skills:")[0]
@@ -297,3 +297,43 @@ def test_render_and_ats_read_back(inv, tmp_path):
     from src.renderer.ats_check import check_pdf
     problems = check_pdf(pdf, ["Kubernetes"], ["https://example.com"])
     assert len(problems) == 2
+
+
+def test_every_project_bullet_renders_on_one_line(inv):
+    """The 12-line project budget assumes every header and bullet is exactly one line."""
+    sync_api = pytest.importorskip("playwright.sync_api")
+    css = (ROOT / "templates" / "resume_template.html").read_text(encoding="utf-8").split("<style>")[1].split("</style>")[0]
+    body = "".join(
+        f'<div class="p" data-id="{p.id}">{p.header}<ul>' + "".join(f"<li>{b}</li>" for b in p.bullets[4]) + "</ul></div>"
+        for p in inv.projects.values()
+    )
+    try:
+        with sync_api.sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page()
+            page.set_viewport_size({"width": 717, "height": 1100})
+            page.emulate_media(media="print")
+            page.set_content(f"<html><head><style>{css}</style></head><body>{body}</body></html>")
+            rows = page.evaluate("""() => [...document.querySelectorAll('.p')].map(d => [d.dataset.id,
+                d.querySelector('.row').getBoundingClientRect().height,
+                [...d.querySelectorAll('li')].map(l => l.getBoundingClientRect().height)])""")
+            browser.close()
+    except Exception as exc:  # Chromium missing
+        pytest.skip(f"Chromium not available: {exc}")
+    line = rows[0][1]
+    wrapped = [f"{pid} bullet {i + 1}" for pid, _, heights in rows for i, h in enumerate(heights) if h > line * 1.5]
+    assert not wrapped, f"These bullets wrap to two lines; shorten them: {wrapped}"
+
+
+def test_all_three_project_combos_fit_one_page(inv, tmp_path):
+    pytest.importorskip("playwright")
+    from itertools import combinations
+    from src.renderer.pdf_generator import render_to_pdf
+
+    base = TEMPLATE.read_text(encoding="utf-8")
+    ids = list(inv.projects)
+    # Every project in every slot at least once, without rendering all 504 orderings.
+    trios = [tuple(ids[(i + k) % len(ids)] for k in range(3)) for i in range(len(ids))]
+    for trio in trios:
+        plan = plan_resume(inv, "", project_pins=list(trio))
+        assert render_to_pdf(build_resume(base, plan, inv), str(tmp_path / "r.pdf")), f"{trio} overflowed"

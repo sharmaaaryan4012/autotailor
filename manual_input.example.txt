@@ -7,7 +7,7 @@
 #      Skills:   skills to put first on their Skills line, e.g. Swift, Go
 #                (must exist in config/skills.yaml, or the run stops)
 #      Exclude Projects / Exclude Skills: keep these off this resume
-#      Project Count: 2 (4+4 bullets) or 3 (3+2+2). Blank = automatic.
+#      Project Count: 3 (4+3+2 bullets, the default, fills the page) or 2 (4+4).
 #      Track:    ai or ds (only changes the certifications line). Blank = automatic.
 # 2. Paste the full job description below the --- line.
 # 3. Run ./manual.sh   (or ./manual.sh --dry-run to see the picks without a PDF)

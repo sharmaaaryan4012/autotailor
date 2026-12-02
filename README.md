@@ -274,7 +274,7 @@ Tailor a resume for any specific job description in seconds:
    Skills: Swift, Go            # put first on their lines; must exist in skills.yaml
    Exclude Projects: PacketLens # keep off this resume
    Exclude Skills: R
-   Project Count: 2             # 2 (4+4 bullets) or 3 (3+2+2); blank = automatic
+   Project Count: 2             # 3 = 4+3+2 bullets (default), 2 = 4+4
    Track: ai                    # ai or ds, only changes certifications; blank = automatic
    ---
    <job description>
