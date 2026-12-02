@@ -1015,9 +1015,13 @@ def fetch_all_sources(
     src_cfg = _load_sources_config(config_path)
 
     target_src = (selected_source or "").strip().lower()
+    board_only: set[str] | None = None
+    if target_src in ("greenhouse", "lever", "ashby"):
+        board_only = {target_src}
+        target_src = "company_boards"
     if target_src and target_src != "all":
         # Ensure target source dict exists and disable others
-        for k in ("simplify", "speedyapply_ai", "zapply_ds", "smartrecruiters", "raydar"):
+        for k in ("simplify", "speedyapply_ai", "zapply_ds", "smartrecruiters", "raydar", "company_boards"):
             if k not in src_cfg:
                 src_cfg[k] = {"enabled": False}
             src_cfg[k]["enabled"] = (k == target_src)
@@ -1074,6 +1078,29 @@ def fetch_all_sources(
                 exclude_internships=bool(raydar_cfg.get("exclude_internships", True)),
             ).fetch()
         )
+
+    boards_cfg = src_cfg.get("company_boards", {"enabled": True, "max_age_days": 14})
+    if boards_cfg.get("enabled", True):
+        from src.scraper.ats_boards import fetch_company_boards
+
+        try:
+            rows = fetch_company_boards(int(boards_cfg.get("max_age_days", 14)), only=board_only)
+        except Exception as exc:
+            logger.warning("Company boards failed: %s", exc)
+            rows = []
+        buckets.append([
+            JobListing(
+                company=r["company"],
+                title=r["title"],
+                location=r["location"],
+                apply_url=r["apply_url"],
+                age_label=(f"{int(r['age'])}d" if r["age"] >= 1 else f"{max(1, int(r['age'] * 24))}h"),
+                source=r["source"],
+                details_url=r["details_url"],
+                prefetched_text=r["text"],
+            )
+            for r in rows
+        ])
 
     # Interleave across sources so --limit N draws balanced candidates from every feed
     merged: list[JobListing] = []

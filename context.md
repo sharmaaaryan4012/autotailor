@@ -7,14 +7,14 @@ Two jobs, sharing one resume engine:
 1. **Watcher (automated):** twice a day it pulls new-grad listings from job feeds, filters them, tailors a one-page resume for each good one and posts the PDF to Discord. Entry: `./run.sh` -> `src/main.py`.
 2. **Manual tailoring:** the owner pastes a job description into `manual_input.txt` and gets a tailored PDF plus a report. Entry: `./manual.sh` -> `src/manual.py`.
 
-The resume content is decided **deterministically, without an LLM**. Gemini is only used by the watcher to classify roles and score fit (this is planned to be replaced by rules), and by manual runs to guess a blank Company/Role for the file name.
+Both job selection and resume content are decided **deterministically, without an LLM**. Gemini is optional: `--gemini` adds an extra relevance check in the watcher, and manual runs use it only to guess a blank Company/Role for the file name.
 
 ## How to run it
 
 | Task | Command |
 | :--- | :--- |
 | Help menus | `./run.sh help`, `./manual.sh help` |
-| Is the schedule loaded? What did the last run do? | `./run.sh status` |
+| Is the schedule loaded? What did the last run do? | `./run.sh status`, full shortlist: `./run.sh report` |
 | Watch the log | `./run.sh logs` |
 | Test the watcher without side effects | `./run.sh live --dry-run` (no Gemini, PDFs, Discord or state save) |
 | Real watcher run, visible in the terminal | `./run.sh live` |
@@ -30,19 +30,18 @@ Always use `.venv/bin/python` (the scripts do this automatically).
 ## Schedule
 - launchd agent `~/Library/LaunchAgents/com.aaryan.autotailor.plist`, label `com.aaryan.autotailor`.
 - Runs `/Users/aaryan/recruiting/run.sh` (a symlink to this repo) every day at **10:00 and 22:00**.
-- `run.sh` passes `--limit 75 --max-delivered 7`, so at most **7 resumes per run, 14 per day**.
+- `run.sh` passes `--limit 75 --max-delivered 7 --max-per-day 14`: at most **7 resumes per run, 14 per calendar day** (counted in `data/watch_state.json` -> `deliveries`, so extra manual `./run.sh` runs can't exceed it).
 - Reload after editing the plist:
   `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.aaryan.autotailor.plist; launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.aaryan.autotailor.plist`
 - Logs: `data/cron.log` (each run), `data/pipeline.log`, launchd's own output in `/tmp/autotailor_launchd.{log,err}`.
 
 ## Watcher flow (`src/main.py`)
-1. `src/scraper/adapters.py` fetches listings from feeds enabled in `config/job_search.yaml` (Simplify, SpeedyApply, Zapply, SmartRecruiters, Raydar), interleaved and de-duplicated.
-2. Skips: excluded companies, non-US locations, listings already in `data/watch_state.json`, flagged listings, non-technical titles.
-3. Fetches the full JD (Playwright or the ATS API).
-4. `src/filtering/eligibility.py` hard-rejects on regex: clearance, citizenship, no sponsorship, 3+ years, PhD-only, senior/research titles.
-5. `src/ai_tailor/gemini_client.py` classifies the track and fit score; below `MIN_FIT_SCORE` (default 55) or IRRELEVANT is skipped.
-6. `src/ai_tailor/patch_applier.apply_patch()` builds the resume through the resume engine (Gemini's keywords and projects are filtered through the inventory).
-7. Renders the PDF, posts to Discord, then marks the listing seen. A listing is only marked seen after Discord accepts it, so failures retry next run.
+1. **Scrape** (`src/scraper/adapters.py`): feeds enabled in `config/job_search.yaml` (Simplify, SpeedyApply, Zapply, SmartRecruiters, Raydar) plus `company_boards`: the public Greenhouse / Lever / Ashby APIs for every company in `config/companies.yaml` (`src/scraper/ats_boards.py`, ~100 boards, ~15 s). Interleaved and de-duplicated.
+2. **Cheap gates**: excluded companies, already seen, non-US, feed flags, ineligible titles (senior, intern, PhD, research, non-tech).
+3. **Score** the most promising `--max-scored` (default 40, best title first): fetch the JD (API text, Greenhouse detail API, or Playwright), apply `src/filtering/eligibility.py` hard rejects (clearance, citizenship, no sponsorship, 3+ years, PhD-only), then `src/filtering/fit.py` gives a 0-100 rule-based fit: coverage of the JD's named tools (35%), matched-skill depth (20%), best project match (20%), title and entry-level signals (25%), +5 if the JD says new grad, -10 for "2+ years".
+4. **Deliver** the top scorers at or above the cutoff (`--min-fit`, `MIN_FIT_SCORE`, default 60), within the per-run and per-day budget: resume built by the deterministic engine, rendered, ATS-checked, posted to Discord with fit breakdown, matched skills, gaps and projects used. A report lands next to each PDF.
+5. Below-cutoff listings are marked seen (LOW_SCORE). Good listings that only missed the budget stay unseen and compete again next run. A listing is marked seen only after Discord accepts it.
+6. `data/last_run_report.txt`: per-source counts, rejection reasons, and the ranked shortlist with scores. `./run.sh report` prints it.
 
 ## Resume engine (`src/ai_tailor/`, deterministic)
 - `inventory.py`: loads and cross-validates `config/skills.yaml` (the only skills that may appear, each with `evidence`), `config/projects.yaml` (fixed bullets + `skills`/`topics`/`bullet_tags`) and `config/experience.yaml` (tags for experience bullets).
@@ -67,7 +66,9 @@ Base resume: `data/base_resumes/base_master.md` (personal, gitignored), falling 
 | Symptom | Likely cause | Fix |
 | :--- | :--- | :--- |
 | `./run.sh status` says NOT LOADED | launchd agent unloaded (reboot, edit) | Run the bootstrap command under Schedule |
-| Runs deliver 0, log says `Seen/skipped` equals `Scraped` | Every feed listing was already processed | Normal when feeds are quiet. Don't delete `watch_state.json` to force re-sends (it would re-post old jobs) |
+| Runs send fewer than 7 | Not enough new listings scored at or above the cutoff | `./run.sh report` shows the shortlist and why others were rejected. Options: add companies to `config/companies.yaml`, raise `max_age_days`, or lower `--min-fit`. Don't delete `watch_state.json` (it would re-post old jobs) |
+| `Company boards that failed to load: ...` | A company changed ATS or board ID | Check its careers page and fix or remove the entry in `config/companies.yaml` |
+| Daily budget is 0 | 14 already sent today | Expected; it resets at local midnight |
 | `Executable doesn't exist` / Playwright errors | Chromium missing in the venv | `.venv/bin/python -m playwright install chromium` |
 | `GEMINI_API_KEY is not set` or 429/quota errors | `.env` missing key, or free-tier limit hit | Check `.env`; quota resets daily. Manual runs work with `--no-llm` |
 | `Resume inventory is inconsistent: ...` | A typo or bad tag in `skills.yaml` / `projects.yaml` / `experience.yaml` | The message names the exact entry; fix it and run `pytest` |
@@ -83,5 +84,7 @@ When debugging, start with `./run.sh status`, then `./run.sh live --dry-run`, th
 ## Key files
 - `run.sh`, `manual.sh`: entry points with `help` menus.
 - `config/job_search.yaml`: feeds, max age, title/eligibility patterns, excluded companies.
+- `config/companies.yaml`: companies read directly from Greenhouse / Lever / Ashby.
+- `src/filtering/fit.py`: the fit score. `src/scraper/ats_boards.py`: the company-board fetchers.
 - `config/skills.yaml`, `config/projects.yaml`, `config/experience.yaml`: resume content and tags.
 - `docs/automation.md`: launchd setup. `docs/decisions.md`: architecture decisions (ADR-005 covers the resume engine).

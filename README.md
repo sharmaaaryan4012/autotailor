@@ -14,7 +14,7 @@ This conventional approach suffers from two fundamental engineering flaws:
 1. **Hallucination and Experience Drift**: When prompted to adjust resume bullet points, LLMs frequently invent frameworks, exaggerate metrics, fabricate project scopes, or warp candidate experience, creating substantial liabilities during technical interviews.
 2. **Layout and ATS Incompatibility**: Converting markdown or LLM output into PDFs breaks strict single-page constraints, damages Flexbox/grid layouts, and generates unparseable artifact tags that fail automated resume screeners.
 
-**AutoTailor** eliminates both failure modes through architectural separation of concerns. Resume content is built deterministically from two curated files: a skills inventory (`config/skills.yaml`, every skill backed by a project or job) and a project bank (`config/projects.yaml`, fixed bullets). A rule-based matcher scores the job description against them, picks projects and skills, and the result is rendered from raw HTML/CSS in headless Playwright Chromium. In the automated pipeline the LLM only classifies roles; anything it suggests is checked against the inventory before it can reach the page.
+**AutoTailor** eliminates both failure modes through architectural separation of concerns. Resume content is built deterministically from two curated files: a skills inventory (`config/skills.yaml`, every skill backed by a project or job) and a project bank (`config/projects.yaml`, fixed bullets). A rule-based matcher scores the job description against them, picks projects and skills, and the result is rendered from raw HTML/CSS in headless Playwright Chromium. Job selection is rule-based too: listings come from public job feeds and the Greenhouse / Lever / Ashby boards of the companies in `config/companies.yaml`, pass regex eligibility gates, and are ranked by a transparent fit score built from the same skills inventory. No LLM is needed anywhere in the default path.
 
 ---
 
@@ -55,7 +55,8 @@ autotailor/
 │   ├── skills.yaml                     # Skills inventory: the only skills that can appear
 │   ├── projects.yaml                   # Project bank: fixed bullets + skill/topic/bullet tags
 │   ├── experience.yaml                 # Tags for experience bullets (reordering only)
-│   └── job_search.yaml                 # Multi-feed job board sources & queries
+│   ├── job_search.yaml                 # Multi-feed job board sources & queries
+│   └── companies.yaml                  # Companies read from Greenhouse / Lever / Ashby
 │
 ├── templates/
 │   └── resume_template.html            # Master ATS-friendly HTML/CSS layout (Flexbox)
@@ -106,6 +107,7 @@ flowchart TB
         Speedy["SpeedyApply Feed (AI/ML Stream)"]
         Zapply["Zapply Feed (Data Science Stream)"]
         SmartRec["SmartRecruiters API (Direct ATS Queries)"]
+        Boards["Greenhouse / Lever / Ashby Boards (config/companies.yaml)"]
         
         Dedup["SHA-256 Deduplication Ledger (watch_state.json)"]
         Gate["Regex Work-Auth Gate (Clearance / Citizenship / Sponsorship)"]
@@ -115,25 +117,21 @@ flowchart TB
         Speedy --> Dedup
         Zapply --> Dedup
         SmartRec --> Dedup
+        Boards --> Dedup
         Dedup --> Gate
         Gate -->|"Eligible (PASS / REVIEW)"| PlaywrightDOM
     end
 
-    subgraph InferencePlane["2. Read-Only Inference & Deterministic Patching Plane"]
-        Gemini["Gemini Inference Engine (Structured ResumePatch: Core Skills & Track)"]
-        Canonical["Canonical Casing Dictionary (pytorch -> PyTorch, fastapi -> FastAPI)"]
-        TrackRouter{"Track Router"}
-        TrackAI["AI Engineering Track (base_ai_engineer.md)"]
-        TrackDS["Data Science Track (base_data_science.md)"]
-        Patcher["Deterministic HTML Patch Applier (Skills Regex Injection)"]
-        
-        PlaywrightDOM --> Gemini
-        Gemini --> Canonical
-        Canonical --> TrackRouter
-        TrackRouter -->|"AI_ENGINEERING"| TrackAI
-        TrackRouter -->|"DATA_SCIENCE"| TrackDS
-        TrackAI --> Patcher
-        TrackDS --> Patcher
+    subgraph InferencePlane["2. Rule-Based Scoring & Deterministic Resume Engine"]
+        Fit["Fit Score (coverage, depth, project match, title)"]
+        Rank{"Rank: top 7 per run, 14 per day"}
+        Inventory["Skills Inventory + Project Bank (skills.yaml, projects.yaml)"]
+        Patcher["Resume Engine (select projects, bullets, skills; audit)"]
+
+        PlaywrightDOM --> Fit
+        Fit --> Rank
+        Rank --> Patcher
+        Inventory --> Patcher
     end
 
     subgraph DeliveryPlane["3. Document Rendering & Delivery Plane"]

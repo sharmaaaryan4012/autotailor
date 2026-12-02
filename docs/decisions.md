@@ -207,3 +207,15 @@ All patterns are case-insensitive and applied to the full job description text.
 
 **Consequences:** Same input always gives the same resume, with a report explaining each choice. New skills need an explicit inventory entry, which is the intended friction.
 
+---
+
+## ADR-006: Rule-Based Job Selection and Direct Company Boards
+
+**Date:** 2026-12-02
+
+**Context:** The watcher delivered 0 to 4 resumes per run instead of 7: the GitHub new-grad feeds returned about 77 listings, nearly all already seen. Gemini decided relevance and fit, and listings were taken in feed order, so the first passing jobs were sent rather than the best.
+
+**Decision:** Add the public Greenhouse, Lever and Ashby job-board APIs for a curated list of companies (`config/companies.yaml`). Replace the Gemini gate with a rule-based fit score that reuses the resume inventory (coverage, depth, project match, title, entry-level signals). Each run scores the most promising listings, then sends the top ones above a cutoff, capped at 7 per run and 14 per calendar day (tracked in the state file). Every run writes a report with per-source counts, rejection reasons and the ranked shortlist. Gemini remains available behind `--gemini`.
+
+**Consequences:** More and fresher listings, deterministic and explainable picks, no API quota dependency. The company list needs occasional upkeep when a company changes ATS.
+

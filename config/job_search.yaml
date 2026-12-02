@@ -195,6 +195,11 @@ sources:
       - '"New Grad"'
       - '"Graduate" Data'
 
+  # Public Greenhouse / Lever / Ashby boards for the companies in config/companies.yaml
+  company_boards:
+    enabled: true
+    max_age_days: 14
+
   raydar:
     enabled: true
     account: "raydar"
@@ -252,7 +257,7 @@ hard_reject_patterns:
     - "prior\\s+(?:full[\\s\\-]time|industry|professional)\\s+experience\\s+(?:is\\s+)?(?:required|mandatory)"
 
 # --- Soft-Flag Patterns (logged but not rejected) ---
-# Gemini makes the final call on soft-flagged listings.
+# The rule-based fit score (src/filtering/fit.py) makes the final call.
 soft_flag_patterns:
   - "immediate (start|availability)"
   - "currently available"
