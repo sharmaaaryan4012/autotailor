@@ -50,24 +50,15 @@ Create a launch agent definition at `~/Library/LaunchAgents/com.user.autotailor.
     </array>
     <key>StartCalendarInterval</key>
     <array>
-        <!-- Monday -->
-        <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
-        <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>22</integer><key>Minute</key><integer>0</integer></dict>
-        <!-- Tuesday -->
-        <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
-        <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>22</integer><key>Minute</key><integer>0</integer></dict>
-        <!-- Wednesday -->
-        <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
-        <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>22</integer><key>Minute</key><integer>0</integer></dict>
-        <!-- Thursday -->
-        <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
-        <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>22</integer><key>Minute</key><integer>0</integer></dict>
+        <!-- Every day, no Weekday key -->
+        <dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
+        <dict><key>Hour</key><integer>22</integer><key>Minute</key><integer>0</integer></dict>
     </array>
 </dict>
 </plist>
 ```
 
-**Schedule**: 10:00 AM & 10:00 PM, Monday through Thursday (configurable via `StartCalendarInterval`).
+**Schedule**: 10:00 AM & 10:00 PM every day (configurable via `StartCalendarInterval`). `run.sh` caps each run at 7 delivered resumes (`--max-delivered 7`), so at most 14 a day.
 
 ---
 
