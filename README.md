@@ -53,7 +53,8 @@ autotailor/
 │   ├── candidate_profile.example.yaml  # Tracked template for your personal details
 │   ├── candidate_profile.yaml          # Local, gitignored personal candidate profile
 │   ├── skills.yaml                     # Skills inventory: the only skills that can appear
-│   ├── projects.yaml                   # Project bank: fixed bullets + skill/topic tags
+│   ├── projects.yaml                   # Project bank: fixed bullets + skill/topic/bullet tags
+│   ├── experience.yaml                 # Tags for experience bullets (reordering only)
 │   └── job_search.yaml                 # Multi-feed job board sources & queries
 │
 ├── templates/
@@ -265,6 +266,8 @@ Tailor a resume for any specific job description in seconds:
    Role: ML Engineer
    Projects: QROUTE, Dex        # 1 to 3 to force; the rest are picked from the JD
    Skills: Swift, Go            # put first on their lines; must exist in skills.yaml
+   Exclude Projects: PacketLens # keep off this resume
+   Exclude Skills: R
    Project Count: 2             # 2 (4+4 bullets) or 3 (3+2+2); blank = automatic
    Track: ai                    # ai or ds, only changes certifications; blank = automatic
    ---
@@ -275,7 +278,15 @@ Tailor a resume for any specific job description in seconds:
    ./manual.sh             # build the PDF (+ .report.txt explaining every pick)
    ./manual.sh --dry-run   # show the picks without rendering
    ./manual.sh --list      # valid project IDs and skills
+   ./manual.sh --batch jobs/ --no-discord   # one PDF + report per .txt file in jobs/
    ```
+
+What the engine does for each JD:
+- **Projects**: pins first, then the best tag overlap with the JD (rare skills count more than common ones).
+- **Bullets**: each project's first bullet always shows; the other slots go to the bullets whose `bullet_tags` best match the JD. With no JD you get the hand-picked `bullets_2`/`bullets_3`.
+- **Experience**: never trimmed or reworded. Within each role the first bullet stays first and JD-relevant ones move up (tags in `config/experience.yaml`).
+- **Skills**: pins, always-on skills, JD matches, then defaults, within each line's character budget.
+- **Report** (`<pdf>.report.txt`): every pick and why, a **gap list** of tools the JD asks for that you don't claim (from `not_claimed` in `skills.yaml`), and an **ATS read-back** that extracts the PDF's text and links to confirm every skill, project name and link survived.
 
 A pin that can't be honoured (unknown project, skill not in the inventory, pinned skills too long for their line) stops the run with an error instead of guessing.
 

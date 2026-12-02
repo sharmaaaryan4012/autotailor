@@ -50,7 +50,7 @@ _INLINE_PREFERRED = re.compile(r"\b(preferred|nice to have|a plus|bonus|ideally)
 
 @dataclass
 class TermHit:
-    kind: str            # "skill" or "topic"
+    kind: str            # "skill", "topic" or "gap"
     name: str
     weight: float        # best section weight among mentions
     count: int = 0
@@ -65,6 +65,7 @@ class TermHit:
 class JDMatch:
     skills: dict[str, TermHit] = field(default_factory=dict)
     topics: dict[str, TermHit] = field(default_factory=dict)
+    gaps: dict[str, TermHit] = field(default_factory=dict)   # JD tools not in the inventory
 
     def score(self, kind: str, name: str) -> float:
         hit = (self.skills if kind == "skill" else self.topics).get(name)
@@ -115,6 +116,9 @@ class JDMatcher:
         for tp in inventory.topics.values():
             for sp in tp.spellings:
                 self._patterns.append(("topic", tp.name, _compile(sp, False)))
+        # Unclaimed tools are matched case-sensitively ("Ray", "Spark") for the gap report only.
+        for name in inventory.not_claimed:
+            self._patterns.append(("gap", name, _compile(name, True)))
 
     def _terms(self, text: str) -> list[tuple[str, str]]:
         return list(dict.fromkeys((k, n) for k, n, pat in self._patterns if pat.search(text)))
@@ -150,7 +154,7 @@ class JDMatcher:
                 continue
 
             for kind, name in terms:
-                bucket = result.skills if kind == "skill" else result.topics
+                bucket = {"skill": result.skills, "topic": result.topics, "gap": result.gaps}[kind]
                 hit = bucket.get(name)
                 if hit is None:
                     hit = bucket[name] = TermHit(kind=kind, name=name, weight=weight, evidence_line=line[:140])

@@ -1,0 +1,21 @@
+# =============================================================================
+# Experience bullet tags (IDs from the <!-- ID: ... --> comments in the base resume).
+# =============================================================================
+# Experience bullets are never removed or reworded. Within each role the first
+# bullet stays first; the rest are reordered so the ones matching the JD come
+# earlier. Tags are skill names (whose evidence must cite the role) or topic names
+# from config/skills.yaml. Bullets not listed here keep their place.
+# =============================================================================
+bullets:
+  HERE_01: [XGBoost, deep_learning, classical_ml]
+  HERE_02: [classical_ml, data_engineering]
+  ONIX_01: [agents, llm, synthetic_data, simulation]
+  ONIX_02: [data_engineering, synthetic_data]
+  ONIX_03: [LangGraph, agents, llm]
+  ONIX_04: [data_engineering, nlp]
+  NEC_AI_01: [computer_vision, algorithms]
+  NEC_AI_02: [C++, computer_vision]
+  NEC_AI_03: [computer_vision]
+  NEC_SWE_01: [REST APIs]
+  NEC_SWE_02: [REST APIs, data_engineering]
+  NEC_SWE_03: []

@@ -6,6 +6,7 @@
 #                (the rest are picked from the JD). Run ./manual.sh --list for IDs.
 #      Skills:   skills to put first on their Skills line, e.g. Swift, Go
 #                (must exist in config/skills.yaml, or the run stops)
+#      Exclude Projects / Exclude Skills: keep these off this resume
 #      Project Count: 2 (4+4 bullets) or 3 (3+2+2). Blank = automatic.
 #      Track:    ai or ds (only changes the certifications line). Blank = automatic.
 # 2. Paste the full job description below the --- line.
@@ -15,6 +16,8 @@ Company:
 Role: 
 Projects: 
 Skills: 
+Exclude Projects: 
+Exclude Skills: 
 Project Count: 
 Track: 
 URL: 

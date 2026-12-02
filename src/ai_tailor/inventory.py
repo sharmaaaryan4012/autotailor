@@ -23,6 +23,7 @@ import yaml
 _ROOT = Path(__file__).resolve().parent.parent.parent
 SKILLS_PATH = _ROOT / "config" / "skills.yaml"
 PROJECTS_PATH = _ROOT / "config" / "projects.yaml"
+EXPERIENCE_PATH = _ROOT / "config" / "experience.yaml"
 
 # Evidence IDs that are not projects: roles on the base resume, or the base resume itself.
 EXPERIENCE_IDS = {"BASE", "HERE", "ONIX", "NEC_AI", "NEC_SWE"}
@@ -73,6 +74,7 @@ class Project:
     skills: tuple[str, ...]
     topics: tuple[str, ...]
     bullets: dict[int, tuple[str, ...]]
+    bullet_tags: tuple[tuple[str, ...], ...] = ()
 
     @property
     def display_name(self) -> str:
@@ -89,6 +91,8 @@ class Inventory:
     priority: list[str]
     certifications: dict[str, str]
     data_science_topics: tuple[str, ...]
+    experience_tags: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    not_claimed: tuple[str, ...] = ()
     _lookup: dict[str, str] = field(default_factory=dict, repr=False)
 
     # ── lookups ────────────────────────────────────────────────────────────
@@ -128,12 +132,17 @@ def _as_tuple(value) -> tuple[str, ...]:
 
 
 def load_inventory(skills_path: Path | str = SKILLS_PATH,
-                   projects_path: Path | str = PROJECTS_PATH) -> Inventory:
-    """Load both YAML files and validate them against each other."""
+                   projects_path: Path | str = PROJECTS_PATH,
+                   experience_path: Path | str | None = EXPERIENCE_PATH) -> Inventory:
+    """Load the YAML files and validate them against each other."""
     with open(skills_path, encoding="utf-8") as f:
         sdata = yaml.safe_load(f) or {}
     with open(projects_path, encoding="utf-8") as f:
         pdata = yaml.safe_load(f) or {}
+    edata: dict = {}
+    if experience_path and Path(experience_path).exists():
+        with open(experience_path, encoding="utf-8") as f:
+            edata = yaml.safe_load(f) or {}
 
     errors: list[str] = []
 
@@ -173,6 +182,7 @@ def load_inventory(skills_path: Path | str = SKILLS_PATH,
             skills=_as_tuple(spec.get("skills")),
             topics=_as_tuple(spec.get("topics")),
             bullets={n: _as_tuple(spec.get(f"bullets_{n}")) for n in (2, 3, 4)},
+            bullet_tags=tuple(_as_tuple(t) for t in (spec.get("bullet_tags") or [])),
         )
 
     priority = [p for p in _as_tuple(pdata.get("priority")) if p in projects]
@@ -183,6 +193,8 @@ def load_inventory(skills_path: Path | str = SKILLS_PATH,
 
     certifications = {str(k): str(v) for k, v in (sdata.get("certifications") or {}).items()}
     ds_topics = _as_tuple(sdata.get("data_science_topics"))
+    not_claimed = _as_tuple(sdata.get("not_claimed"))
+    experience_tags = {str(k): _as_tuple(v) for k, v in (edata.get("bullets") or {}).items()}
 
     # ── validation ─────────────────────────────────────────────────────────
     if set(rows) != set(ROW_IDS):
@@ -206,6 +218,27 @@ def load_inventory(skills_path: Path | str = SKILLS_PATH,
             if key in lookup and lookup[key] != sk.name:
                 errors.append(f"alias '{spelling}' is used by both '{lookup[key]}' and '{sk.name}'")
             lookup[key] = sk.name
+
+    for name in not_claimed:
+        if _norm(name) in lookup:
+            errors.append(f"not_claimed lists '{name}', which is a claimed skill or alias of '{lookup[_norm(name)]}'")
+    for name in topics:
+        if name in skills:
+            errors.append(f"'{name}' is both a skill and a topic")
+
+    def check_tags(owner: str, evidence_id: str, tags: tuple[str, ...]) -> None:
+        for tag in tags:
+            if tag in skills:
+                if evidence_id not in skills[tag].evidence:
+                    errors.append(f"{owner} is tagged with '{tag}' but that skill does not cite {evidence_id}")
+            elif tag not in topics:
+                errors.append(f"{owner} is tagged with unknown skill/topic '{tag}'")
+
+    for bid, tags in experience_tags.items():
+        role = bid.rsplit("_", 1)[0]
+        if role not in EXPERIENCE_IDS:
+            errors.append(f"experience.yaml: '{bid}' does not start with a known role ({', '.join(sorted(EXPERIENCE_IDS - {'BASE'}))})")
+        check_tags(f"experience bullet {bid}", role, tags)
 
     for t in ds_topics:
         if t not in topics:
@@ -236,6 +269,11 @@ def load_inventory(skills_path: Path | str = SKILLS_PATH,
         for n in (2, 3, 4):
             if len(p.bullets[n]) != n:
                 errors.append(f"project {p.id} bullets_{n} has {len(p.bullets[n])} bullets, expected {n}")
+        if p.bullet_tags:
+            if len(p.bullet_tags) != len(p.bullets[4]):
+                errors.append(f"project {p.id}: bullet_tags needs one entry per bullets_4 bullet")
+            for i, tags in enumerate(p.bullet_tags, 1):
+                check_tags(f"project {p.id} bullet {i}", p.id, tags)
         if not set(p.bullets[2]) <= set(p.bullets[3]) <= set(p.bullets[4]):
             errors.append(f"project {p.id}: bullets_2 must be a subset of bullets_3, and bullets_3 of bullets_4")
 
@@ -250,6 +288,8 @@ def load_inventory(skills_path: Path | str = SKILLS_PATH,
         priority=priority,
         certifications=certifications,
         data_science_topics=ds_topics,
+        experience_tags=experience_tags,
+        not_claimed=not_claimed,
         _lookup=lookup,
     )
 

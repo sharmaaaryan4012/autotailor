@@ -15,7 +15,8 @@ AutoTailor is a headless, zero-touch job watcher and resume tailoring pipeline. 
   - `selector.py` picks projects (pins first, then IDF-weighted tag overlap, then `priority`), skills per line (pins, always, JD matches, defaults, within a character budget) and track.
   - `builder.py` replaces the `<!-- ID: SKILLS_* -->`, `SKILLS_CERT` and `PROJECTS_START` slots, then audits the result.
   - `patch_applier.apply_patch()` is the automated pipeline's entry point into the same engine.
-- **Manual runs:** `src/manual.py` / `manual.sh`, with `Projects:` and `Skills:` pins, `--dry-run`, `--list`, and a `.report.txt` next to every PDF.
+- **Manual runs:** `src/manual.py` / `manual.sh`, with `Projects:` / `Skills:` pins, `Exclude Projects:` / `Exclude Skills:`, `--dry-run`, `--list`, `--batch DIR`, and a `.report.txt` next to every PDF (picks, gaps, ATS read-back via `src/renderer/ats_check.py`).
+- **Bullet choice:** project bullets are picked per JD from `bullets_4` using `bullet_tags` (first bullet always kept); experience bullets in the base resume are only reordered, using `config/experience.yaml`.
 - **Rendering:** Jinja2 interpolates `config/candidate_profile.yaml` into `templates/resume_template.html`. Playwright renders the HTML to PDF. `pypdf` enforces a strict 1-page limit.
 - **Automation:** macOS `launchd` / `cron` scheduling with Discord webhook delivery.
 

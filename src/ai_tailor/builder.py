@@ -17,7 +17,7 @@ import html
 import re
 
 from src.ai_tailor.inventory import Inventory, ROW_IDS
-from src.ai_tailor.selector import LAYOUTS, ResumePlan
+from src.ai_tailor.selector import LAYOUTS, ResumePlan, tag_score
 
 PROJECTS_MARKER = "<!-- ID: PROJECTS_START -->"
 
@@ -42,13 +42,52 @@ def projects_html(plan: ResumePlan, inv: Inventory) -> str:
     blocks = []
     for choice in plan.projects:
         p = inv.projects[choice.id]
-        items = "\n".join(f"  <li>{b}</li>" for b in p.bullets[choice.bullets])
+        pool = p.bullets[4]
+        idx = choice.bullet_indices or [pool.index(b) for b in p.bullets[choice.bullets]]
+        items = "\n".join(f"  <li>{pool[i]}</li>" for i in idx)
         blocks.append(f"{p.header}\n<ul>\n{items}\n</ul>")
     return "\n".join(blocks)
 
 
+_LI_RE = re.compile(r"[ \t]*<li><!--\s*ID:\s*(?P<id>[A-Z0-9_]+)\s*-->.*?</li>", re.DOTALL)
+
+
+def _experience_section(content: str) -> tuple[int, int] | None:
+    m = re.search(r"<h2>\s*Experience\s*</h2>(.*?)(?=\n<h2|\Z)", content, re.DOTALL | re.IGNORECASE)
+    return (m.start(1), m.end(1)) if m else None
+
+
+def reorder_experience(content: str, plan: ResumePlan, inv: Inventory) -> str:
+    """Within each role, keep the first bullet first and move JD-relevant bullets up.
+    Bullets are never added, removed or changed."""
+    span = _experience_section(content)
+    if not span or not inv.experience_tags:
+        return content
+    start, end = span
+    section = content[start:end]
+
+    def fix_list(m: re.Match) -> str:
+        block = m.group(0)
+        items = list(_LI_RE.finditer(block))
+        if len(items) < 3:
+            return block
+        ids = [it.group("id") for it in items]
+        scores = {i: tag_score(inv, inv.experience_tags.get(i, ()), plan.match) for i in ids}
+        new_ids = [ids[0]] + sorted(ids[1:], key=lambda i: (-scores[i], ids.index(i)))
+        if new_ids == ids:
+            return block
+        text = {it.group("id"): it.group(0) for it in items}
+        first, last = items[0].start(), items[-1].end()
+        plan.experience_moves.append(f"{' > '.join(ids)}  ->  {' > '.join(new_ids)}")
+        return block[:first] + "\n".join(text[i] for i in new_ids) + block[last:]
+
+    section = re.sub(r"<ul>.*?</ul>", fix_list, section, flags=re.DOTALL)
+    return content[:start] + section + content[end:]
+
+
 def build_resume(base_content: str, plan: ResumePlan, inv: Inventory) -> str:
-    content = base_content
+    plan.experience_moves.clear()
+    content = reorder_experience(base_content, plan, inv)
     for rid in ROW_IDS:
         content = _fill_slot(content, rid, html.escape(", ".join(c.name for c in plan.skills[rid]), quote=False))
     content = _fill_slot(content, "SKILLS_CERT", inv.certifications[plan.track])
@@ -59,13 +98,20 @@ def build_resume(base_content: str, plan: ResumePlan, inv: Inventory) -> str:
     block = projects_html(plan, inv)
     content = pattern.sub(lambda m: f"{m.group(1)}\n{block}\n", content, count=1)
 
-    audit(content, plan, inv)
+    audit(content, plan, inv, base_content)
     return content
 
 
-def audit(content: str, plan: ResumePlan, inv: Inventory) -> None:
+def audit(content: str, plan: ResumePlan, inv: Inventory, base_content: str | None = None) -> None:
     """Re-read the built HTML and confirm nothing outside the inventory got in."""
     problems: list[str] = []
+    if base_content is not None:
+        before, after = _experience_section(base_content), _experience_section(content)
+        if before and after:
+            old = sorted(re.findall(r"<li>.*?</li>", base_content[before[0]:before[1]], re.DOTALL))
+            new = sorted(re.findall(r"<li>.*?</li>", content[after[0]:after[1]], re.DOTALL))
+            if old != new:
+                problems.append("experience bullets changed (only reordering is allowed)")
     for rid in ROW_IDS:
         m = _slot_pattern(rid).search(content)
         text = html.unescape(re.sub(r"<!--.*?-->", "", m.group(0))).replace("</div>", "").strip()
@@ -107,6 +153,8 @@ def format_report(plan: ResumePlan, inv: Inventory, company: str = "", title: st
     for c in plan.projects:
         matched = f"  matched: {', '.join(c.matched)}" if c.matched else ""
         lines.append(f"  {c.id:<14} {c.bullets} bullets  score {c.score:>6.2f}  {c.reason}{matched}")
+        if c.bullet_indices:
+            lines.append(f"    bullets {', '.join(str(i + 1) for i in c.bullet_indices)} of 4 ({c.bullet_reason})")
     others = sorted(((s, pid) for pid, s in plan.project_scores.items()
                      if pid not in {c.id for c in plan.projects}), reverse=True)
     if others:
@@ -121,6 +169,23 @@ def format_report(plan: ResumePlan, inv: Inventory, company: str = "", title: st
             lines.append(f"    why: {', '.join(tagged)}")
     if plan.dropped_skills:
         lines.append("  left out: " + ", ".join(f"{n} ({why})" for n, why in plan.dropped_skills))
+    if plan.excluded_skills:
+        lines.append("  excluded by you: " + ", ".join(plan.excluded_skills))
+    if plan.excluded_projects:
+        lines.append("Projects excluded by you: " + ", ".join(plan.excluded_projects))
+    lines.append("")
+    if plan.experience_moves:
+        lines.append("Experience bullets moved up for this JD:")
+        lines.extend(f"  {m}" for m in plan.experience_moves)
+        lines.append("")
+    lines.append("Gaps (JD asks for these; they are not in your skills inventory):")
+    if plan.match.gaps:
+        gaps = sorted(plan.match.gaps.values(), key=lambda h: (-h.weight, h.name))
+        label = {2.0: "required", 1.5: "responsibilities", 1.0: "mentioned / preferred"}
+        for h in gaps:
+            lines.append(f"  {h.name:<18} {label.get(h.weight, h.weight)}  \"{h.evidence_line}\"")
+    else:
+        lines.append("  none found")
     lines.append("")
     if plan.match.skills or plan.match.topics:
         lines.append("JD matches (score, from line):")

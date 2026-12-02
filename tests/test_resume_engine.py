@@ -217,3 +217,83 @@ def test_parse_raw_jd_reads_inline_company():
 def test_keywords_header_still_works():
     d = parse_input_text("Keywords: PyTorch, CUDA\n---\nJD")
     assert d["skills"] == ["PyTorch", "CUDA"]
+
+
+# ── bullet selection, experience order, gaps, excludes ───────────────────────
+
+def test_no_jd_keeps_hand_picked_bullets(inv):
+    plan = plan_resume(inv, "")
+    for c in plan.projects:
+        p = inv.projects[c.id]
+        assert [p.bullets[4][i] for i in c.bullet_indices] == list(p.bullets[c.bullets])
+
+
+def test_jd_picks_relevant_bullets_and_keeps_the_lead(inv):
+    plan = plan_resume(inv, "Requirements:\n- PostgreSQL, Stripe payments, state machines",
+                       project_pins=["TOUDM", "DEX", "QROUTE"])
+    toudm = plan.projects[0]
+    assert toudm.bullet_indices[0] == 0           # summary bullet always first
+    assert 3 in toudm.bullet_indices              # the Postgres/Stripe bullet is chosen
+
+
+def test_experience_is_reordered_not_changed(inv):
+    base = TEMPLATE.read_text(encoding="utf-8")
+    plan = plan_resume(inv, "Requirements:\n- LangGraph agents and LLM orchestration")
+    html = build_resume(base, plan, inv)
+    onix = re.search(r"Onix Networking.*?</ul>", html, re.S).group(0)
+    ids = re.findall(r"ID: (ONIX_\d+)", onix)
+    assert ids[0] == "ONIX_01" and ids[1] == "ONIX_03"
+    assert sorted(ids) == ["ONIX_01", "ONIX_02", "ONIX_03", "ONIX_04"]
+
+
+def test_gap_report_lists_unclaimed_tools(inv):
+    plan = plan_resume(inv, "Requirements:\n- Kubernetes, Spark and Python")
+    assert {"Kubernetes", "Spark"} <= set(plan.match.gaps)
+    assert "Python" not in plan.match.gaps
+    report = format_report(plan, inv)
+    assert "Kubernetes" in report.split("Gaps")[1]
+
+
+def test_excludes(inv):
+    plan = plan_resume(inv, "Requirements: Qiskit, quantum", exclude_projects=["QROUTE"],
+                       exclude_skills=["Python", "Docker"])
+    assert "QROUTE" not in [c.id for c in plan.projects]
+    names = {c.name for row in plan.skills.values() for c in row}
+    assert not names & {"Python", "Docker"}
+    with pytest.raises(SelectionError, match="pinned and excluded"):
+        plan_resume(inv, "", project_pins=["DEX"], exclude_projects=["dex"])
+
+
+def test_parse_exclude_headers():
+    d = parse_input_text("Exclude Projects: PacketLens\nExclude Skills: R, Java\n---\nJD")
+    assert d["exclude_projects"] == ["PacketLens"]
+    assert d["exclude_skills"] == ["R", "Java"]
+
+
+def test_inventory_rejects_bad_bullet_tags(tmp_path):
+    from src.ai_tailor.inventory import InventoryError
+    text = (ROOT / "config" / "projects.yaml").read_text(encoding="utf-8")
+    bad = text.replace("- [Swift, FastAPI, mobile, llm]", "- [Kubernetes, mobile]", 1)
+    path = tmp_path / "projects.yaml"
+    path.write_text(bad, encoding="utf-8")
+    with pytest.raises(InventoryError, match="Kubernetes"):
+        load_inventory(projects_path=path)
+
+
+# ── rendered PDF (needs Playwright's Chromium) ───────────────────────────────
+
+def test_render_and_ats_read_back(inv, tmp_path):
+    pytest.importorskip("playwright")
+    from src.manual import run_ats_check
+    from src.renderer.pdf_generator import render_to_pdf
+
+    plan = plan_resume(inv, "Requirements: Swift, SwiftUI, Qiskit")
+    html = build_resume(TEMPLATE.read_text(encoding="utf-8"), plan, inv)
+    pdf = tmp_path / "r.pdf"
+    if not render_to_pdf(html, str(pdf)):
+        pytest.skip("Chromium not available")
+    assert run_ats_check(pdf, html, plan, inv) == []
+
+    from src.renderer.ats_check import check_pdf
+    problems = check_pdf(pdf, ["Kubernetes"], ["https://example.com"])
+    assert len(problems) == 2

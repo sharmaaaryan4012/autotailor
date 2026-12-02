@@ -9,6 +9,7 @@ The resume is built deterministically (no LLM):
 You can pin exactly what you want:
   Projects: QROUTE, Dex            (1 to 3 projects, IDs or names; the rest are auto-picked)
   Skills:   Swift, PyTorch, Go     (must be in config/skills.yaml; pinned skills go first)
+  Exclude Projects / Exclude Skills: keep these off this resume
 
 The only optional LLM call fills in Company/Role when those headers are blank, and
 those values are used only for the file name and the Discord message. Pass --no-llm
@@ -18,6 +19,7 @@ Examples:
   ./manual.sh                                    # reads manual_input.txt
   ./manual.sh --dry-run                          # show picks and reasons, no PDF
   python -m src.manual --list                    # valid project IDs and skills
+  python -m src.manual --batch jobs/ --no-discord  # one PDF + report per .txt in jobs/
   python -m src.manual -c Anthropic -t "Software Engineer" --jd-file jd.txt --projects toudm,qroute
 """
 
@@ -59,6 +61,8 @@ _HEADER_KEYS = {
     "projects": "projects", "project": "projects",
     "skills": "skills", "keywords": "skills",
     "project count": "project_count", "count": "project_count",
+    "exclude projects": "exclude_projects", "exclude project": "exclude_projects",
+    "exclude skills": "exclude_skills", "exclude skill": "exclude_skills",
     "track": "track",
     "url": "url", "link": "url",
     "location": "location",
@@ -137,6 +141,7 @@ def parse_input_text(raw_text: str) -> dict:
     raw_text = raw_text.strip()
     data: dict = {
         "company": None, "title": None, "projects": [], "skills": [], "project_count": None,
+        "exclude_projects": [], "exclude_skills": [],
         "track": None, "url": None, "location": DEFAULT_LOCATION, "jd_text": "",
     }
 
@@ -167,7 +172,7 @@ def parse_input_text(raw_text: str) -> dict:
         val = m.group(2).strip()
         if not val:
             continue
-        if key in ("projects", "skills"):
+        if key in ("projects", "skills", "exclude_projects", "exclude_skills"):
             data[key].extend(_split_list(val))
         elif key == "project_count":
             if val not in ("2", "3"):
@@ -206,6 +211,8 @@ def tailor_manual(
     projects: list[str] | None = None,
     skills: list[str] | None = None,
     project_count: int | None = None,
+    exclude_projects: list[str] | None = None,
+    exclude_skills: list[str] | None = None,
     track: str | None = None,
     apply_url: str | None = None,
     location: str | None = DEFAULT_LOCATION,
@@ -223,13 +230,14 @@ def tailor_manual(
         title=title,
         project_count=project_count,
         strict=True,
+        exclude_projects=exclude_projects,
+        exclude_skills=exclude_skills,
     )
-    report = format_report(plan, inv, company, title)
-
     base_path = get_base_resume_path()
     if not base_path.exists():
         raise FileNotFoundError(f"Base resume not found at {base_path}")
     content = build_resume(base_path.read_text(encoding="utf-8"), plan, inv)
+    report = format_report(plan, inv, company, title)
 
     print("\n" + report)
     if dry_run:
@@ -243,6 +251,14 @@ def tailor_manual(
     logger.info("Rendering PDF to: %s", dest_pdf)
     if not render_to_pdf(content, str(dest_pdf)):
         raise RuntimeError(f"PDF rendering failed or went over 1 page for {dest_pdf.name}")
+
+    ats_problems = run_ats_check(dest_pdf, content, plan, inv)
+    if ats_problems:
+        logger.warning("ATS read-back found problems: %s", "; ".join(ats_problems))
+        report += "\nATS read-back: PROBLEMS\n" + "\n".join(f"  - {p}" for p in ats_problems) + "\n"
+    else:
+        logger.info("ATS read-back OK: every skill, project name and link is readable.")
+        report += "\nATS read-back: every skill, project name and link is readable.\n"
     dest_pdf.with_suffix(".report.txt").write_text(report, encoding="utf-8")
     logger.info("PDF validated (1 page). Report: %s", dest_pdf.with_suffix(".report.txt"))
 
@@ -272,6 +288,16 @@ def tailor_manual(
     return dest_pdf
 
 
+def run_ats_check(pdf_path: Path, content: str, plan, inv) -> list[str]:
+    """Read the PDF back as an ATS would and confirm the tailored parts survived."""
+    from src.renderer.ats_check import check_pdf
+
+    expected = [c.name for row in plan.skills.values() for c in row]
+    expected += [inv.projects[c.id].display_name for c in plan.projects]
+    links = [h for h in re.findall(r'href="([^"]+)"', content) if "{{" not in h and "{%" not in h]
+    return check_pdf(pdf_path, expected, links)
+
+
 def print_inventory() -> None:
     inv = default_inventory()
     print("Projects (use the ID or the name in 'Projects:'):")
@@ -296,6 +322,10 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("-p", "--projects", help="Comma-separated projects to pin (IDs or names), 1 to 3")
     parser.add_argument("-s", "--skills", "-k", "--keywords", dest="skills",
                         help="Comma-separated skills to pin (must be in config/skills.yaml)")
+    parser.add_argument("--exclude-projects", help="Comma-separated projects to keep off the resume")
+    parser.add_argument("--exclude-skills", help="Comma-separated skills to keep off the resume")
+    parser.add_argument("--batch", type=Path, metavar="DIR",
+                        help="Tailor every .txt file in DIR (same format as manual_input.txt)")
     parser.add_argument("--project-count", type=int, choices=[2, 3],
                         help="Force 2 projects (4+4 bullets) or 3 (3+2+2)")
     parser.add_argument("--track", choices=["ai", "ds", "AI_ENGINEERING", "DATA_SCIENCE"],
@@ -312,10 +342,79 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _run_one(parsed: dict, args: argparse.Namespace, output_path: str | None) -> Path | None:
+    """Merge CLI flags with parsed input and tailor one resume."""
+    company = args.company or parsed["company"]
+    title = args.title or parsed["title"]
+    jd_text = parsed["jd_text"]
+    if args.jd:
+        jd_text = args.jd
+    if args.jd_file:
+        if not args.jd_file.exists():
+            raise ValueError(f"JD file not found: {args.jd_file}")
+        jd_text = args.jd_file.read_text(encoding="utf-8")
+    merge = lambda flag, key: list(dict.fromkeys(_split_list(flag) + parsed[key]))
+    projects = merge(args.projects, "projects")
+    skills = merge(args.skills, "skills")
+
+    if not jd_text.strip() and not projects and not skills:
+        print("[AutoTailor] No job description and nothing pinned; building the default resume.")
+
+    if (not company or not title) and jd_text.strip() and not args.no_llm:
+        inferred_company, inferred_title = infer_company_and_title(jd_text)
+        company = company or inferred_company
+        title = title or inferred_title
+
+    return tailor_manual(
+        company=company or "Company",
+        title=title or "Job Role",
+        jd_text=jd_text,
+        projects=projects,
+        skills=skills,
+        project_count=args.project_count or parsed["project_count"],
+        exclude_projects=merge(args.exclude_projects, "exclude_projects"),
+        exclude_skills=merge(args.exclude_skills, "exclude_skills"),
+        track=args.track or parsed["track"],
+        apply_url=args.url or parsed["url"],
+        location=args.location or parsed["location"],
+        deliver_discord=not args.no_discord and not args.dry_run,
+        output_path=output_path,
+        dry_run=args.dry_run,
+    )
+
+
+def _run_batch(args: argparse.Namespace) -> None:
+    folder = args.batch
+    files = sorted(p for p in folder.glob("*.txt") if p.is_file()) if folder.is_dir() else []
+    if not files:
+        print(f"[AutoTailor] No .txt files found in {folder}", file=sys.stderr)
+        sys.exit(1)
+    results: list[tuple[str, str]] = []
+    for f in files:
+        print(f"\n========== {f.name} ==========")
+        try:
+            pdf = _run_one(parse_input_file(f), args, None)
+            results.append((f.name, str(pdf) if pdf else "dry run"))
+        except Exception as exc:  # keep going; report at the end
+            logger.error("%s failed: %s", f.name, exc)
+            results.append((f.name, f"FAILED: {exc}".splitlines()[0]))
+    print("\nBatch summary:")
+    for name, outcome in results:
+        print(f"  {name:<40} {outcome}")
+    if any(o.startswith("FAILED") for _, o in results):
+        sys.exit(2)
+
+
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
     if args.list:
         print_inventory()
+        return
+    if args.batch:
+        if args.output:
+            print("--output can't be used with --batch", file=sys.stderr)
+            sys.exit(1)
+        _run_batch(args)
         return
 
     use_file = args.from_file or not (args.company or args.title or args.jd or args.jd_file)
@@ -329,45 +428,8 @@ def main(argv: list[str] | None = None) -> None:
     else:
         parsed = parse_input_text("")
 
-    # CLI flags override file headers; pins from both are combined.
-    company = args.company or parsed["company"]
-    title = args.title or parsed["title"]
-    jd_text = parsed["jd_text"]
-    if args.jd:
-        jd_text = args.jd
-    if args.jd_file:
-        if not args.jd_file.exists():
-            print(f"Error: JD file not found: {args.jd_file}", file=sys.stderr)
-            sys.exit(1)
-        jd_text = args.jd_file.read_text(encoding="utf-8")
-    projects = list(dict.fromkeys(_split_list(args.projects) + parsed["projects"]))
-    skills = list(dict.fromkeys(_split_list(args.skills) + parsed["skills"]))
-
-    if not jd_text.strip() and not projects and not skills:
-        print("[AutoTailor] No job description and nothing pinned; building the default resume.")
-
-    if (not company or not title) and jd_text.strip() and not args.no_llm:
-        inferred_company, inferred_title = infer_company_and_title(jd_text)
-        company = company or inferred_company
-        title = title or inferred_title
-    company = company or "Company"
-    title = title or "Job Role"
-
     try:
-        pdf_path = tailor_manual(
-            company=company,
-            title=title,
-            jd_text=jd_text,
-            projects=projects,
-            skills=skills,
-            project_count=args.project_count or parsed["project_count"],
-            track=args.track or parsed["track"],
-            apply_url=args.url or parsed["url"],
-            location=args.location or parsed["location"],
-            deliver_discord=not args.no_discord and not args.dry_run,
-            output_path=args.output,
-            dry_run=args.dry_run,
-        )
+        pdf_path = _run_one(parsed, args, args.output)
     except (SelectionError, InventoryError, BuildError, ValueError) as exc:
         print(f"\n[AutoTailor] {exc}", file=sys.stderr)
         sys.exit(2)

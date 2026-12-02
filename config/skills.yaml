@@ -292,7 +292,7 @@ topics:
   testing:
     aliases: [testing, test-driven, TDD, test coverage, QA automation]
   payments:
-    aliases: [payments, fintech, billing, escrow, marketplace]
+    aliases: [payments, fintech, billing, escrow, two-sided marketplace, data marketplace]
 
 # Topics that push the track toward DATA_SCIENCE (used only to choose certifications).
 data_science_topics: [statistics, analytics, classical_ml]
@@ -301,3 +301,74 @@ data_science_topics: [statistics, analytics, classical_ml]
 certifications:
   AI_ENGINEERING: Docker Foundations (Docker, Inc.), DevOps Professional Certificate (LinkedIn)
   DATA_SCIENCE: Intermediate Machine Learning, Intro to Machine Learning
+
+# =============================================================================
+# Tools you do NOT claim. Used only for the gap report ("the JD asks for these and
+# they're not on your resume"). Never printed on the resume. If you pick one of these
+# up for real, move it into `skills` above with evidence and delete it here.
+# =============================================================================
+not_claimed:
+  - Kubernetes
+  - Helm
+  - Spark
+  - PySpark
+  - Hadoop
+  - Kafka
+  - Flink
+  - Airflow
+  - dbt
+  - Snowflake
+  - Databricks
+  - BigQuery
+  - Redshift
+  - MongoDB
+  - DynamoDB
+  - Cassandra
+  - Elasticsearch
+  - GCP
+  - Google Cloud
+  - Azure
+  - SageMaker
+  - Vertex AI
+  - MLflow
+  - Kubeflow
+  - Weights & Biases
+  - JAX
+  - Keras
+  - CUDA
+  - Triton
+  - TensorRT
+  - ONNX
+  - vLLM
+  - Ray
+  - DeepSpeed
+  - Hugging Face
+  - Transformers
+  - LlamaIndex
+  - Pinecone
+  - Weaviate
+  - FAISS
+  - OpenCV
+  - Rust
+  - Scala
+  - Kotlin
+  - C#
+  - .NET
+  - Ruby
+  - PHP
+  - Node.js
+  - Angular
+  - Vue
+  - Django
+  - Flask
+  - Spring
+  - GraphQL
+  - gRPC
+  - Jenkins
+  - Ansible
+  - Prometheus
+  - Grafana
+  - Tableau
+  - Power BI
+  - MATLAB
+  - Julia

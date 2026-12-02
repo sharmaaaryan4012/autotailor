@@ -39,6 +39,8 @@ class ProjectChoice:
     score: float
     reason: str
     matched: list[str] = field(default_factory=list)
+    bullet_indices: list[int] = field(default_factory=list)   # 0-based into bullets_4, display order
+    bullet_reason: str = "default"
 
 
 @dataclass
@@ -57,12 +59,15 @@ class ResumePlan:
     project_scores: dict[str, float]
     dropped_skills: list[tuple[str, str]] = field(default_factory=list)   # (skill, why)
     notes: list[str] = field(default_factory=list)
+    excluded_projects: list[str] = field(default_factory=list)
+    excluded_skills: list[str] = field(default_factory=list)
+    experience_moves: list[str] = field(default_factory=list)   # filled in by builder
 
 
 # ── pins ───────────────────────────────────────────────────────────────────
 
 def resolve_project_pins(inv: Inventory, names: list[str] | None, strict: bool = True,
-                         notes: list[str] | None = None) -> list[str]:
+                         notes: list[str] | None = None, limit: int | None = 3) -> list[str]:
     out: list[str] = []
     for raw in names or []:
         if not raw or not raw.strip():
@@ -81,7 +86,7 @@ def resolve_project_pins(inv: Inventory, names: list[str] | None, strict: bool =
             continue
         if p.id not in out:
             out.append(p.id)
-    if len(out) > 3:
+    if limit is not None and len(out) > limit:
         if strict:
             raise SelectionError(f"At most 3 projects fit on one page; got {len(out)}: {', '.join(out)}")
         out = out[:3]
@@ -141,13 +146,58 @@ def score_projects(inv: Inventory, match: JDMatch) -> dict[str, tuple[float, lis
     return scores
 
 
+def _bullet_idf(inv: Inventory) -> dict[str, float]:
+    """IDF of each tag across every tagged bullet, so common tags count for less."""
+    cached = getattr(inv, "_bullet_idf_cache", None)
+    if cached is not None:
+        return cached
+    bags = [tags for p in inv.projects.values() for tags in p.bullet_tags]
+    bags += list(inv.experience_tags.values())
+    df: dict[str, int] = {}
+    for tags in bags:
+        for t in set(tags):
+            df[t] = df.get(t, 0) + 1
+    n = max(len(bags), 1)
+    idf = {t: math.log(1 + n / c) for t, c in df.items()}
+    inv._bullet_idf_cache = idf
+    return idf
+
+
+def tag_score(inv: Inventory, tags: tuple[str, ...], match: JDMatch) -> float:
+    """JD score of a bullet's tags (skill or topic names), IDF-weighted across bullets."""
+    idf = _bullet_idf(inv)
+    return sum(match.score("skill" if t in inv.skills else "topic", t) * idf.get(t, 1.0) for t in tags)
+
+
+def choose_bullets(inv: Inventory, pid: str, n: int, match: JDMatch) -> tuple[list[int], str]:
+    """Pick n of the project's 4 bullets. The first (the project summary) always stays;
+    the rest go to the bullets whose tags best match the JD. Ties, and projects without
+    bullet_tags, fall back to the hand-picked bullets_n. Shown in bullets_4 order."""
+    p = inv.projects[pid]
+    pool = list(p.bullets[4])
+    default = [pool.index(b) for b in p.bullets[n]]
+    if n >= len(pool) or not p.bullet_tags:
+        return sorted(default), "default"
+    scores = {i: tag_score(inv, p.bullet_tags[i], match) for i in range(len(pool))}
+    rest = sorted(range(1, len(pool)), key=lambda i: (-scores[i], i not in default, i))
+    picked = sorted([0] + rest[: n - 1])
+    reason = "default" if picked == sorted(default) else "JD match"
+    return picked, reason
+
+
 def _rank(inv: Inventory, scores: dict[str, tuple[float, list[str]]]) -> list[str]:
     prio = {pid: i for i, pid in enumerate(inv.priority)}
     return sorted(inv.projects, key=lambda pid: (-scores[pid][0], prio[pid]))
 
 
 def choose_projects(inv: Inventory, match: JDMatch, pins: list[str],
-                    count: int | None = None) -> list[ProjectChoice]:
+                    count: int | None = None, exclude: list[str] | None = None) -> list[ProjectChoice]:
+    exclude = list(exclude or [])
+    clash = [p for p in pins if p in exclude]
+    if clash:
+        raise SelectionError(f"Projects both pinned and excluded: {', '.join(clash)}")
+    if len(inv.projects) - len(exclude) < 2:
+        raise SelectionError("Excluding that many projects leaves fewer than 2 to show")
     scores = score_projects(inv, match)
     if count is not None and count not in LAYOUTS:
         raise SelectionError("Project count must be 2 or 3")
@@ -156,7 +206,7 @@ def choose_projects(inv: Inventory, match: JDMatch, pins: list[str],
     if count is not None and len(pins) > count:
         raise SelectionError(f"{len(pins)} projects pinned but count is {count}")
 
-    ranked = [pid for pid in _rank(inv, scores) if pid not in pins]
+    ranked = [pid for pid in _rank(inv, scores) if pid not in pins and pid not in exclude]
     if count is None:
         need = 3 - len(pins)
         filler = ranked[:need]
@@ -183,12 +233,19 @@ def choose_projects(inv: Inventory, match: JDMatch, pins: list[str],
             reason = "best JD match"
         else:
             reason = "default priority (no JD overlap)"
-        out.append(ProjectChoice(id=pid, bullets=n_bullets, score=sc, reason=reason, matched=matched))
+        idx, b_reason = choose_bullets(inv, pid, n_bullets, match)
+        out.append(ProjectChoice(id=pid, bullets=n_bullets, score=sc, reason=reason, matched=matched,
+                                 bullet_indices=idx, bullet_reason=b_reason))
     return out
 
 
 def choose_skills(inv: Inventory, match: JDMatch, pins: list[str],
-                  strict_pins: bool = True) -> tuple[dict[str, list[SkillChoice]], list[tuple[str, str]]]:
+                  strict_pins: bool = True, exclude: list[str] | None = None,
+                  ) -> tuple[dict[str, list[SkillChoice]], list[tuple[str, str]]]:
+    excluded = set(exclude or [])
+    clash = [p for p in pins if p in excluded]
+    if clash:
+        raise SelectionError(f"Skills both pinned and excluded: {', '.join(clash)}")
     rows: dict[str, list[SkillChoice]] = {}
     dropped: list[tuple[str, str]] = []
 
@@ -200,7 +257,7 @@ def choose_skills(inv: Inventory, match: JDMatch, pins: list[str],
             return len(", ".join([c.name for c in chosen] + [name]))
 
         def take(name: str, reason: str, must: bool = False) -> None:
-            if name in names:
+            if name in names or name in excluded:
                 return
             if length_with(name) > row.max_chars:
                 if must:
@@ -283,15 +340,19 @@ def plan_resume(
     title: str | None = None,
     project_count: int | None = None,
     strict: bool = True,
+    exclude_projects: list[str] | None = None,
+    exclude_skills: list[str] | None = None,
 ) -> ResumePlan:
     """Decide everything that goes on the resume. Pure function of its inputs."""
     notes: list[str] = []
     match = JDMatcher(inv).match(jd_text or "")
     projects = resolve_project_pins(inv, project_pins, strict=strict, notes=notes)
     skills = resolve_skill_pins(inv, skill_pins, strict=strict, notes=notes)
+    ex_projects = resolve_project_pins(inv, exclude_projects, strict=strict, notes=notes, limit=None)
+    ex_skills = resolve_skill_pins(inv, exclude_skills, strict=strict, notes=notes)
 
-    chosen_projects = choose_projects(inv, match, projects, project_count)
-    rows, dropped = choose_skills(inv, match, skills, strict_pins=strict)
+    chosen_projects = choose_projects(inv, match, projects, project_count, exclude=ex_projects)
+    rows, dropped = choose_skills(inv, match, skills, strict_pins=strict, exclude=ex_skills)
     resolved_track, track_reason = choose_track(inv, match, track, title)
     scores = {pid: s for pid, (s, _) in score_projects(inv, match).items()}
 
@@ -307,4 +368,6 @@ def plan_resume(
         project_scores=scores,
         dropped_skills=dropped,
         notes=notes,
+        excluded_projects=ex_projects,
+        excluded_skills=ex_skills,
     )
