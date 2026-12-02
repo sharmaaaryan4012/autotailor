@@ -8,16 +8,22 @@ AutoTailor is a headless, zero-touch job watcher and resume tailoring pipeline. 
 ## Core Architecture & Stack
 - **Scraping:** Headless Chromium via `playwright`.
 - **Filtering:** Pure Python regex and string matching (`src/filtering/eligibility.py`). Bans business/analyst roles, senior roles, and clearance-required roles.
-- **Inference (Read-Only):** `google-genai` SDK (`gemini-3.8-flash`). Uses structured Pydantic outputs (`ResumePatch`) strictly to classify the role (AI vs. Data Science) and extract up to 5 missing core technical skills.
-- **Tailoring (Deterministic):** `src/ai_tailor/patch_applier.py`. Uses a canonical dictionary to fix capitalization (e.g., "pytorch" -> "PyTorch") and appends keywords to specific `<!-- ID: SKILLS_* -->` HTML comments. 
+- **Inference (job-search pipeline only):** `google-genai` SDK. Structured Pydantic output (`ResumePatch`) classifies the role and scores fit. Its keyword and project suggestions are treated as untrusted and filtered through the inventory.
+- **Resume engine (Deterministic, no LLM):** `src/ai_tailor/`
+  - `inventory.py` loads and cross-validates `config/skills.yaml` (the only allowed skills, each with evidence) and `config/projects.yaml` (fixed bullets + skill/topic tags).
+  - `jd_matcher.py` finds inventory skills/topics in the JD with word-boundary regex, weighted by JD section.
+  - `selector.py` picks projects (pins first, then IDF-weighted tag overlap, then `priority`), skills per line (pins, always, JD matches, defaults, within a character budget) and track.
+  - `builder.py` replaces the `<!-- ID: SKILLS_* -->`, `SKILLS_CERT` and `PROJECTS_START` slots, then audits the result.
+  - `patch_applier.apply_patch()` is the automated pipeline's entry point into the same engine.
+- **Manual runs:** `src/manual.py` / `manual.sh`, with `Projects:` and `Skills:` pins, `--dry-run`, `--list`, and a `.report.txt` next to every PDF.
 - **Rendering:** Jinja2 interpolates `config/candidate_profile.yaml` into `templates/resume_template.html`. Playwright renders the HTML to PDF. `pypdf` enforces a strict 1-page limit.
 - **Automation:** macOS `launchd` / `cron` scheduling with Discord webhook delivery.
 
 ## Strict Design Constraints (DO NOT VIOLATE)
 
 ### 1. Zero LLM Bullet Hallucination
-**Rule:** The LLM is NEVER allowed to rewrite, rephrase, or generate project/experience bullet points. 
-**Rationale:** LLMs hallucinate experience to match job descriptions, destroying candidate integrity. The LLM is strictly confined to a read-only extraction role. All tailoring is done via deterministic Python string injection into the Skills section only. Do not suggest features that use the LLM to rewrite history.
+**Rule:** The LLM is NEVER allowed to rewrite, rephrase, or generate project/experience bullet points, and NEVER decides what skills appear. 
+**Rationale:** LLMs hallucinate experience to match job descriptions, destroying candidate integrity. Skills come only from `config/skills.yaml`; bullets only from `config/projects.yaml` and the base resume. Do not add code paths that put text on the resume from any other source, and keep `builder.audit()` passing.
 
 ### 2. Raw HTML/CSS for PDF Rendering
 **Rule:** Do not attempt to revert the resume templates to pure Markdown.
@@ -31,4 +37,4 @@ AutoTailor is a headless, zero-touch job watcher and resume tailoring pipeline. 
 1. **Profile:** Duplicate `config/candidate_profile.example.yaml` to `config/candidate_profile.yaml` and fill in your details.
 2. **Templates:** Duplicate `data/base_resumes/template_*.md` to `base_*.md` and update the bullets with your actual experience, preserving the `<!-- ID: SKILLS_* -->` tags.
 3. **Sources:** Configure job board feeds and search parameters in `config/job_search.yaml`.
-4. **Keywords:** Update `CANONICAL_KEYWORDS` in `patch_applier.py` with your specific tech stack.
+4. **Skills and projects:** Edit `config/skills.yaml` (with evidence) and `config/projects.yaml` (bullets + tags). Run `pytest` afterwards; the loader validates both files.

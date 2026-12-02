@@ -133,8 +133,13 @@ Wraps the `google-genai` SDK. Two public methods:
 
 Both methods enforce Pydantic schemas via `response_schema`. Implements exponential backoff for `429` rate-limit errors.
 
-### `src/ai_tailor/patch_applier.py`
-Applies a `ResumePatch` to a base resume dict. Pure function, no I/O. Returns a new patched dict without mutating the original. Validates that patch targets exist in the base resume before applying.
+### Resume engine (`src/ai_tailor/`)
+Deterministic; no LLM. Inputs are `config/skills.yaml`, `config/projects.yaml`, the base resume and the JD text.
+- `inventory.py`: loads and cross-validates the skills inventory and project bank (evidence, tags, aliases, bullet subsets, row budgets).
+- `jd_matcher.py`: word-boundary matching of skill/topic aliases; mentions weighted 2.0 under requirements, 1.5 under responsibilities, 1.0 elsewhere or when marked preferred, 0 under About Us / benefits / EEO.
+- `selector.py`: projects = pins, then IDF-weighted tag overlap, then `priority`; 2 projects (4+4 bullets) or 3 (3+2+2). Skills per line = pins, always, JD matches by score, defaults, within `max_chars`. Track from explicit flag, title, or DS-topic balance (it only picks the certifications line).
+- `builder.py`: fills the `SKILLS_*`, `SKILLS_CERT` and `PROJECTS_START` slots, audits that every skill and bullet came from the config files, and formats the per-resume report.
+- `patch_applier.py`: `apply_patch()` for `src/main.py`; Gemini's keywords and projects go through the same engine as non-strict pins, and anything not in the inventory is dropped.
 
 ### `src/renderer/pdf_generator.py`
 Renders a patched resume dict to PDF:

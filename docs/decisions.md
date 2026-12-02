@@ -195,3 +195,15 @@ All patterns are case-insensitive and applied to the full job description text.
 | No filtering (apply to everything) | Wastes quota; introduces noise into output; violates correctness requirement |
 | External eligibility API | No free option exists; adds vendor dependency |
 
+---
+
+## ADR-005: Inventory-Gated, Rule-Based Resume Selection
+
+**Date:** 2026-12-02
+
+**Context:** ADR-003 kept bullets immutable, but Gemini still chose projects and its extracted keywords were appended to the Skills lines, so a JD could put a skill on the resume that the candidate never used. Manual runs also had no way to choose projects or skills.
+
+**Decision:** Resume content is decided by a deterministic engine. `config/skills.yaml` lists every claimable skill with evidence; `config/projects.yaml` tags each project with skills and topics. A rule-based matcher scores the JD, the selector picks projects and skills, and the builder fills fixed slots and audits the result. Manual runs accept `Projects:` and `Skills:` pins. LLM output, where still used by the job-search pipeline, is only a suggestion filtered through the inventory.
+
+**Consequences:** Same input always gives the same resume, with a report explaining each choice. New skills need an explicit inventory entry, which is the intended friction.
+

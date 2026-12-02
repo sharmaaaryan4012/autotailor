@@ -1,0 +1,310 @@
+"""
+src/ai_tailor/selector.py
+-------------------------
+Deterministic selection of projects, skills and track for one resume.
+
+Priority, highest first:
+  1. Pins (projects / skills the user names on a manual run)
+  2. JD matches from jd_matcher (scored, never invented: only inventory entries)
+  3. Defaults from config/skills.yaml and the project priority list
+
+Project score = sum over the project's tagged skills/topics that the JD mentions of
+    term_score * idf,   idf = ln(1 + N / projects_tagged_with_term)
+so a skill every project has (Python) counts for little, and a rare one (Qiskit) counts a lot.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+from src.ai_tailor.inventory import Inventory, TRACKS
+from src.ai_tailor.jd_matcher import JDMatch, JDMatcher
+
+# Bullet layouts that fill the 10-line project budget.
+LAYOUTS: dict[int, tuple[int, ...]] = {2: (4, 4), 3: (3, 2, 2)}
+
+# Auto mode picks 3 projects unless the third-best scores under this share of the second-best.
+THIRD_PROJECT_RATIO = 0.4
+
+
+class SelectionError(ValueError):
+    """Raised for pins that can't be honoured (unknown name, too long for its line, etc.)."""
+
+
+@dataclass
+class ProjectChoice:
+    id: str
+    bullets: int
+    score: float
+    reason: str
+    matched: list[str] = field(default_factory=list)
+
+
+@dataclass
+class SkillChoice:
+    name: str
+    reason: str          # pinned / always / jd / default
+
+
+@dataclass
+class ResumePlan:
+    track: str
+    track_reason: str
+    projects: list[ProjectChoice]
+    skills: dict[str, list[SkillChoice]]
+    match: JDMatch
+    project_scores: dict[str, float]
+    dropped_skills: list[tuple[str, str]] = field(default_factory=list)   # (skill, why)
+    notes: list[str] = field(default_factory=list)
+
+
+# ── pins ───────────────────────────────────────────────────────────────────
+
+def resolve_project_pins(inv: Inventory, names: list[str] | None, strict: bool = True,
+                         notes: list[str] | None = None) -> list[str]:
+    out: list[str] = []
+    for raw in names or []:
+        if not raw or not raw.strip():
+            continue
+        p = inv.resolve_project(raw)
+        if p is None:
+            msg = f"Unknown project '{raw}'."
+            hint = inv.suggest_projects(raw)
+            if hint:
+                msg += f" Did you mean: {', '.join(hint)}?"
+            msg += f" Valid IDs: {', '.join(inv.projects)}"
+            if strict:
+                raise SelectionError(msg)
+            if notes is not None:
+                notes.append(f"Ignored project suggestion '{raw}' (not in projects.yaml)")
+            continue
+        if p.id not in out:
+            out.append(p.id)
+    if len(out) > 3:
+        if strict:
+            raise SelectionError(f"At most 3 projects fit on one page; got {len(out)}: {', '.join(out)}")
+        out = out[:3]
+    return out
+
+
+def resolve_skill_pins(inv: Inventory, names: list[str] | None, strict: bool = True,
+                       notes: list[str] | None = None) -> list[str]:
+    out: list[str] = []
+    for raw in names or []:
+        if not raw or not raw.strip():
+            continue
+        sk = inv.resolve_skill(raw)
+        if sk is None:
+            if strict:
+                msg = (f"'{raw}' is not in config/skills.yaml, so it can't go on the resume. "
+                       f"Add it there with evidence if you really have it.")
+                hint = inv.suggest_skills(raw)
+                if hint:
+                    msg += f" Close matches: {', '.join(hint)}"
+                raise SelectionError(msg)
+            if notes is not None:
+                notes.append(f"Dropped keyword '{raw}' (not in the skills inventory)")
+            continue
+        if sk.name not in out:
+            out.append(sk.name)
+    return out
+
+
+# ── scoring ────────────────────────────────────────────────────────────────
+
+def score_projects(inv: Inventory, match: JDMatch) -> dict[str, tuple[float, list[str]]]:
+    n = len(inv.projects)
+    df_skill: dict[str, int] = {}
+    df_topic: dict[str, int] = {}
+    for p in inv.projects.values():
+        for s in p.skills:
+            df_skill[s] = df_skill.get(s, 0) + 1
+        for t in p.topics:
+            df_topic[t] = df_topic.get(t, 0) + 1
+
+    scores: dict[str, tuple[float, list[str]]] = {}
+    for p in inv.projects.values():
+        total = 0.0
+        matched: list[str] = []
+        for s in p.skills:
+            sc = match.score("skill", s)
+            if sc:
+                total += sc * math.log(1 + n / df_skill[s])
+                matched.append(s)
+        for t in p.topics:
+            sc = match.score("topic", t)
+            if sc:
+                total += sc * math.log(1 + n / df_topic[t])
+                matched.append(f"#{t}")
+        scores[p.id] = (round(total, 3), matched)
+    return scores
+
+
+def _rank(inv: Inventory, scores: dict[str, tuple[float, list[str]]]) -> list[str]:
+    prio = {pid: i for i, pid in enumerate(inv.priority)}
+    return sorted(inv.projects, key=lambda pid: (-scores[pid][0], prio[pid]))
+
+
+def choose_projects(inv: Inventory, match: JDMatch, pins: list[str],
+                    count: int | None = None) -> list[ProjectChoice]:
+    scores = score_projects(inv, match)
+    if count is not None and count not in LAYOUTS:
+        raise SelectionError("Project count must be 2 or 3")
+    if count is None and len(pins) >= 2:
+        count = len(pins)
+    if count is not None and len(pins) > count:
+        raise SelectionError(f"{len(pins)} projects pinned but count is {count}")
+
+    ranked = [pid for pid in _rank(inv, scores) if pid not in pins]
+    if count is None:
+        need = 3 - len(pins)
+        filler = ranked[:need]
+        # Fall back to 2 projects when the third pick is a weak match.
+        if len(pins) + len(filler) == 3:
+            all_picks = pins + filler
+            second = sorted((scores[p][0] for p in all_picks), reverse=True)[1]
+            third_id = filler[-1]
+            if second > 0 and scores[third_id][0] < THIRD_PROJECT_RATIO * second:
+                filler = filler[:-1]
+        count = len(pins) + len(filler)
+    else:
+        filler = ranked[: count - len(pins)]
+
+    chosen = pins + filler
+    # Pins keep the user's order; auto picks are already best-first.
+    layout = LAYOUTS[count]
+    out: list[ProjectChoice] = []
+    for pid, n_bullets in zip(chosen, layout):
+        sc, matched = scores[pid]
+        if pid in pins:
+            reason = "pinned"
+        elif sc > 0:
+            reason = "best JD match"
+        else:
+            reason = "default priority (no JD overlap)"
+        out.append(ProjectChoice(id=pid, bullets=n_bullets, score=sc, reason=reason, matched=matched))
+    return out
+
+
+def choose_skills(inv: Inventory, match: JDMatch, pins: list[str],
+                  strict_pins: bool = True) -> tuple[dict[str, list[SkillChoice]], list[tuple[str, str]]]:
+    rows: dict[str, list[SkillChoice]] = {}
+    dropped: list[tuple[str, str]] = []
+
+    for rid, row in inv.rows.items():
+        chosen: list[SkillChoice] = []
+        names: set[str] = set()
+
+        def length_with(name: str) -> int:
+            return len(", ".join([c.name for c in chosen] + [name]))
+
+        def take(name: str, reason: str, must: bool = False) -> None:
+            if name in names:
+                return
+            if length_with(name) > row.max_chars:
+                if must:
+                    raise SelectionError(
+                        f"Pinned skills don't fit on the '{row.label}' line "
+                        f"(max {row.max_chars} characters): {', '.join([c.name for c in chosen] + [name])}")
+                if reason != "default":
+                    dropped.append((name, f"no room on {row.label} line"))
+                return
+            chosen.append(SkillChoice(name, reason))
+            names.add(name)
+
+        for name in pins:
+            if inv.skills[name].row == rid:
+                take(name, "pinned", must=strict_pins)
+        for name in row.always:
+            take(name, "always")
+        default_pos = {n: i for i, n in enumerate(row.default)}
+        jd_hits = [h for h in match.skills.values() if inv.skills[h.name].row == rid]
+        jd_hits.sort(key=lambda h: (-h.score, default_pos.get(h.name, 99), h.name))
+        for h in jd_hits:
+            take(h.name, "jd")
+        for name in row.default:
+            take(name, "default")
+
+        # Display order: pins, then JD matches by score, then the rest in the row's
+        # default order. With no pins and no JD this is exactly the default line.
+        jd_rank = {h.name: i for i, h in enumerate(jd_hits)}
+        pin_rank = {n: i for i, n in enumerate(pins)}
+
+        def display_key(c: SkillChoice) -> tuple:
+            if c.name in pin_rank:
+                return (0, pin_rank[c.name])
+            if c.name in jd_rank:
+                return (1, jd_rank[c.name])
+            return (2, default_pos.get(c.name, 99))
+
+        rows[rid] = sorted(chosen, key=display_key)
+    return rows, dropped
+
+
+def choose_track(inv: Inventory, match: JDMatch, explicit: str | None, title: str | None) -> tuple[str, str]:
+    if explicit:
+        t = normalize_track(explicit)
+        if t not in TRACKS:
+            raise SelectionError(f"Unknown track '{explicit}'. Use ai or ds.")
+        return t, "set by you"
+    if title:
+        tl = title.lower()
+        if "data scien" in tl or "analyst" in tl or "analytics" in tl:
+            return "DATA_SCIENCE", f"title '{title}'"
+        if any(k in tl for k in ("engineer", "developer", "swe")):
+            return "AI_ENGINEERING", f"title '{title}'"
+    ds = sum(match.score("topic", t) for t in inv.data_science_topics)
+    other = sum(h.score for name, h in match.topics.items() if name not in inv.data_science_topics)
+    if ds > other and ds > 0:
+        return "DATA_SCIENCE", f"JD leans statistics/analytics ({ds:.1f} vs {other:.1f})"
+    return "AI_ENGINEERING", "default" if ds == other == 0 else f"JD leans engineering ({other:.1f} vs {ds:.1f})"
+
+
+def normalize_track(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    cleaned = raw.strip().upper()
+    if cleaned in ("AI", "AI_ENGINEERING", "AI_ENG", "SWE_ML", "ML", "SWE"):
+        return "AI_ENGINEERING"
+    if cleaned in ("DS", "DATA_SCIENCE", "DATA", "ANALYTICS"):
+        return "DATA_SCIENCE"
+    return cleaned
+
+
+# ── orchestration ──────────────────────────────────────────────────────────
+
+def plan_resume(
+    inv: Inventory,
+    jd_text: str | None = None,
+    project_pins: list[str] | None = None,
+    skill_pins: list[str] | None = None,
+    track: str | None = None,
+    title: str | None = None,
+    project_count: int | None = None,
+    strict: bool = True,
+) -> ResumePlan:
+    """Decide everything that goes on the resume. Pure function of its inputs."""
+    notes: list[str] = []
+    match = JDMatcher(inv).match(jd_text or "")
+    projects = resolve_project_pins(inv, project_pins, strict=strict, notes=notes)
+    skills = resolve_skill_pins(inv, skill_pins, strict=strict, notes=notes)
+
+    chosen_projects = choose_projects(inv, match, projects, project_count)
+    rows, dropped = choose_skills(inv, match, skills, strict_pins=strict)
+    resolved_track, track_reason = choose_track(inv, match, track, title)
+    scores = {pid: s for pid, (s, _) in score_projects(inv, match).items()}
+
+    if match.empty and jd_text and jd_text.strip():
+        notes.append("The JD mentioned nothing from the inventory; using defaults.")
+
+    return ResumePlan(
+        track=resolved_track,
+        track_reason=track_reason,
+        projects=chosen_projects,
+        skills=rows,
+        match=match,
+        project_scores=scores,
+        dropped_skills=dropped,
+        notes=notes,
+    )

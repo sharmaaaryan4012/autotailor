@@ -4,29 +4,22 @@ set -e
 # Navigate to project root
 cd "$(dirname "$0")"
 
-INPUT_FILE="${1:-manual_input.txt}"
+# Usage: ./manual.sh [input_file] [extra flags, e.g. --dry-run --no-discord]
+INPUT_FILE="manual_input.txt"
+if [ -n "$1" ] && [ "${1#-}" = "$1" ]; then
+    INPUT_FILE="$1"
+    shift
+fi
+
+if [ "$1" = "--list" ]; then
+    PYTHON_BIN=".venv/bin/python"; [ -f "$PYTHON_BIN" ] || PYTHON_BIN="python3"
+    exec "$PYTHON_BIN" -m src.manual --list
+fi
 
 if [ ! -f "$INPUT_FILE" ]; then
     echo "[AutoTailor] Error: Input file '$INPUT_FILE' not found."
     echo "Creating a template '$INPUT_FILE' for you..."
-    cat << 'EOF' > "$INPUT_FILE"
-# ==============================================================================
-# AutoTailor Manual Input
-#
-# Instructions:
-# 1. (Optional) You can fill in the headers below, or leave them blank.
-#    If blank, Gemini will automatically detect the Company and Role Title!
-# 2. Paste the full job description below the separator line (---).
-# 3. Save this file and run: ./manual.sh
-# ==============================================================================
-Company: 
-Role: 
-Keywords: 
-Track: 
-URL: 
----
-[Paste job description from the internet here]
-EOF
+    cp manual_input.example.txt "$INPUT_FILE"
     echo "Template created at '$INPUT_FILE'. Paste your job description and re-run ./manual.sh"
     exit 1
 fi
@@ -38,4 +31,4 @@ if [ ! -f "$PYTHON_BIN" ]; then
     PYTHON_BIN="python3"
 fi
 
-"$PYTHON_BIN" -m src.manual --from-file "$INPUT_FILE"
+"$PYTHON_BIN" -m src.manual --from-file "$INPUT_FILE" "$@"

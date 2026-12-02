@@ -14,7 +14,7 @@ This conventional approach suffers from two fundamental engineering flaws:
 1. **Hallucination and Experience Drift**: When prompted to adjust resume bullet points, LLMs frequently invent frameworks, exaggerate metrics, fabricate project scopes, or warp candidate experience, creating substantial liabilities during technical interviews.
 2. **Layout and ATS Incompatibility**: Converting markdown or LLM output into PDFs breaks strict single-page constraints, damages Flexbox/grid layouts, and generates unparseable artifact tags that fail automated resume screeners.
 
-**AutoTailor** eliminates both failure modes through architectural separation of concerns. The LLM is confined strictly to a read-only keyword extraction and track classification role. All document generation and keyword insertions are executed deterministically through Python regex routines, canonical casing normalization, and raw HTML/CSS rendering in headless Playwright Chromium.
+**AutoTailor** eliminates both failure modes through architectural separation of concerns. Resume content is built deterministically from two curated files: a skills inventory (`config/skills.yaml`, every skill backed by a project or job) and a project bank (`config/projects.yaml`, fixed bullets). A rule-based matcher scores the job description against them, picks projects and skills, and the result is rendered from raw HTML/CSS in headless Playwright Chromium. In the automated pipeline the LLM only classifies roles; anything it suggests is checked against the inventory before it can reach the page.
 
 ---
 
@@ -31,11 +31,11 @@ If you are customizing, building, or refactoring this pipeline using AI coding a
 
 ## Key Results and Differentiators
 
-- **0% Hallucination Rate**: Restricted Gemini model to read-only classification and keyword extraction. Bullet points and work history are **100% immutable**.
+- **0% Hallucination Rate**: Only skills listed in `config/skills.yaml` can appear, and bullets come verbatim from `config/projects.yaml`. A post-build audit re-checks both.
 - **100% Structural Fidelity**: Playwright renders raw HTML/CSS directly to PDF. Right-aligned dates, dual-column headers, and flexbox grids remain intact without markdown parsing artifacts.
 - **Strict 1-Page PDF Invariant**: `pypdf` validates the rendered page count. Any overflow (>1 page) is instantly purged and logged.
 - **Automated Work-Authorization Gating**: Pre-inference regex checks drop security-clearance or US-citizen-only roles before spending API tokens.
-- **Canonical Keyword Engine**: Normalizes extracted skills against a master tech dictionary (`pytorch` → `PyTorch`, `fastapi` → `FastAPI`, `sql` → `SQL`).
+- **Deterministic Selection**: JD mentions are weighted by section (requirements over nice-to-haves, About Us ignored); projects are ranked by IDF-weighted overlap with their skill and topic tags. Same input, same resume, with a report explaining every pick.
 - **Zero Cloud Costs**: Runs entirely on macOS `launchd` / `cron` with Google AI Studio free tier and Discord webhooks.
 
 ---
@@ -52,6 +52,8 @@ autotailor/
 ├── config/
 │   ├── candidate_profile.example.yaml  # Tracked template for your personal details
 │   ├── candidate_profile.yaml          # Local, gitignored personal candidate profile
+│   ├── skills.yaml                     # Skills inventory: the only skills that can appear
+│   ├── projects.yaml                   # Project bank: fixed bullets + skill/topic tags
 │   └── job_search.yaml                 # Multi-feed job board sources & queries
 │
 ├── templates/
@@ -70,8 +72,12 @@ autotailor/
 │   ├── main.py                         # 5-stage automated scraping & delivery loop
 │   ├── manual.py                       # CLI for single-job tailoring & testing
 │   ├── ai_tailor/
-│   │   ├── gemini_client.py            # Read-only Gemini classifier & keyword extractor
-│   │   └── patch_applier.py            # Canonical casing engine & regex skills patcher
+│   │   ├── inventory.py                # Loads + validates skills.yaml and projects.yaml
+│   │   ├── jd_matcher.py               # Rule-based JD matcher (section-weighted, word-boundary)
+│   │   ├── selector.py                 # Picks projects, skills and track; honours pins
+│   │   ├── builder.py                  # Fills resume slots, audits output, writes the report
+│   │   ├── patch_applier.py            # Entry point for the automated pipeline (uses the above)
+│   │   └── gemini_client.py            # Role classifier for the job-search pipeline
 │   ├── filtering/
 │   │   └── eligibility.py              # Regex work-auth, clearance & title filtering
 │   ├── renderer/
@@ -208,32 +214,17 @@ The console will show feeds being parsed, already-seen entries skipped, and elig
 ## Customization Guide
 
 ### 1. Customizing Resume Content
-AutoTailor comes out-of-the-box with two open-source starter templates:
-- `data/base_resumes/template_ai_engineer.md`
-- `data/base_resumes/template_data_science.md`
+Copy `data/base_resumes/template_master.md` to `data/base_resumes/base_master.md` (gitignored) and fill in your education and experience. Keep these slots intact; the builder replaces their contents:
+- `<!-- ID: SKILLS_LANG -->`, `<!-- ID: SKILLS_SWE -->`, `<!-- ID: SKILLS_AI_ML -->`: the three skills lines
+- `<!-- ID: SKILLS_CERT -->`: certifications (chosen by track)
+- `<!-- ID: PROJECTS_START -->`: everything below it is replaced by the selected projects
 
-To use your own work experience and projects:
-1. Copy the templates to personal base resumes:
-   ```bash
-   cp data/base_resumes/template_ai_engineer.md data/base_resumes/base_ai_engineer.md
-   cp data/base_resumes/template_data_science.md data/base_resumes/base_data_science.md
-   ```
-2. Replace bullet points with your actual accomplishments.
-3. **Keep the HTML comment anchors intact**:
-   - `<!-- ID: SKILLS_AI_ML -->` or `<!-- ID: SKILLS_ML -->` (Primary ML/AI injection targets)
-   - `<!-- ID: SKILLS_SWE -->` or `<!-- ID: SKILLS_AI_SYS -->` (Secondary SWE injection targets)
+Projects live in `config/projects.yaml`. Each has a `header`, `bullets_4`, `bullets_3` and `bullets_2` (each a subset of the larger set), plus `skills:` and `topics:` tags used for matching. `priority:` at the top sets the tie-break and default order.
 
-> [!IMPORTANT]
-> `data/base_resumes/base_*.md` files are ignored by git. The pipeline automatically checks for `base_*.md` first, falling back to `template_*.md` if not found.
+### 2. The Skills Inventory
+`config/skills.yaml` is the only source of skills. Each entry has its line (`row`), JD `aliases`, and `evidence` (project or job IDs). To add a skill, add it there with honest evidence; nothing else needs to change. `rows:` sets each line's always-on skills, default fill and character budget. `topics:` are JD phrases (e.g. "distributed systems") that only steer project choice and are never printed.
 
-### 2. Standardizing Tech Keywords
-All injected keywords are cross-referenced against `CANONICAL_KEYWORDS` in [`src/ai_tailor/patch_applier.py`](src/ai_tailor/patch_applier.py). If you frequently apply to roles requiring niche libraries, add them to the dictionary:
-
-```python
-CANONICAL_KEYWORDS["vllm"] = "vLLM"
-CANONICAL_KEYWORDS["fastapi"] = "FastAPI"
-CANONICAL_KEYWORDS["scikit-learn"] = "scikit-learn"
-```
+Loading validates everything: unknown evidence, unknown tags, duplicate aliases, bad bullet subsets and rows that list the wrong skills all stop the run with a clear message.
 
 ### 3. Tuning Job Sources and Search Queries
 Job feeds and filters are centrally managed in [`config/job_search.yaml`](config/job_search.yaml):
@@ -267,23 +258,34 @@ python3 -m src.main --dry-run --limit 10
 Tailor a resume for any specific job description in seconds:
 
 #### Option 1: Using `manual_input.txt`
-1. Paste the job description into `manual_input.txt`.
-2. Run:
-   ```bash
-   ./manual.sh
+1. Copy `manual_input.example.txt` to `manual_input.txt` (or run `./manual.sh` once to create it).
+2. Optionally fill in headers, then paste the job description below `---`:
+   ```text
+   Company: Acme
+   Role: ML Engineer
+   Projects: QROUTE, Dex        # 1 to 3 to force; the rest are picked from the JD
+   Skills: Swift, Go            # put first on their lines; must exist in skills.yaml
+   Project Count: 2             # 2 (4+4 bullets) or 3 (3+2+2); blank = automatic
+   Track: ai                    # ai or ds, only changes certifications; blank = automatic
+   ---
+   <job description>
    ```
+3. Run:
+   ```bash
+   ./manual.sh             # build the PDF (+ .report.txt explaining every pick)
+   ./manual.sh --dry-run   # show the picks without rendering
+   ./manual.sh --list      # valid project IDs and skills
+   ```
+
+A pin that can't be honoured (unknown project, skill not in the inventory, pinned skills too long for their line) stops the run with an error instead of guessing.
 
 #### Option 2: Direct CLI
 ```bash
-# Direct keyword injection for AI Engineering (no LLM call)
-python3 -m src.manual -c "Anthropic" -t "AI Engineer" -k "PyTorch, Triton, vLLM, Ray" --track ai
-
-# Automated Gemini extraction from raw JD text
-python3 -m src.manual -c "DeepMind" -t "Research Scientist" --jd "We seek strong experience with JAX, PyTorch, and distributed training..."
-
-# Local PDF generation only (skip Discord alert)
-python3 -m src.manual -c "Tesla" -t "Autopilot Engineer" -k "C++, PyTorch, CUDA" --no-discord -o output.pdf
+python3 -m src.manual -c "Acme" -t "AI Engineer" --jd-file jd.txt --projects toudm,skyripple --skills "PyTorch, AWS"
+python3 -m src.manual -c "Acme" -t "iOS Engineer" --projects dex --no-discord -o output.pdf
 ```
+
+Manual runs make no LLM calls, except to fill in a blank Company/Role for the file name (`--no-llm` turns that off).
 
 ---
 
@@ -307,9 +309,9 @@ tail -f data/pipeline.log
 
 | Invariant | Implementation | Rationale |
 | :--- | :--- | :--- |
-| **0% LLM Bullet Hallucination** | LLM output schema (`ResumePatch`) is strictly read-only. Keyword injection happens via Python regex. | LLMs hallucinate frameworks and exaggerate project scopes. Technical interviewers quickly identify fabricated bullet points. |
+| **0% LLM Bullet Hallucination** | Skills come only from `config/skills.yaml` and bullets only from `config/projects.yaml`; `builder.audit()` re-checks the built HTML. LLM suggestions are filtered through the inventory. | LLMs hallucinate frameworks and exaggerate project scopes. Technical interviewers quickly identify fabricated bullet points. |
 | **Raw HTML/CSS Rendering** | Headless Playwright Chromium prints HTML with CSS Flexbox directly to A4. | Markdown parsers break two-column alignment (e.g., title on left, date on right) and tabular layout. |
-| **Strict 1-Page Enforcement** | `pypdf` inspects page count; deletes any file with `page_count > 1`. | Multi-page resumes for entry-level / new-grad candidates get rejected by recruiters. |
+| **Strict 1-Page Enforcement** | `pypdf` inspects page count; deletes any file with `page_count > 1`. Playwright also rejects any line that runs past the right margin. | Multi-page resumes for entry-level / new-grad candidates get rejected by recruiters. |
 | **Air-Gapped Personal Data** | Jinja2 templates separate `candidate_profile.yaml` and `base_*.md` into `.gitignore`. | Your name, phone, email, and GPA are never leaked to public repositories. |
 
 ---

@@ -1,0 +1,303 @@
+# =============================================================================
+# Skills inventory: the only skills that can ever appear on a generated resume.
+# =============================================================================
+# Every skill must list `evidence`: the project IDs (from config/projects.yaml),
+# experience IDs (HERE, ONIX, NEC_AI, NEC_SWE) or BASE (already claimed on the
+# base resume) that back it up. Facts come from ~/Desktop/Projects/project-docs.
+#
+# Fields
+#   row:      which Skills line it renders on (SKILLS_LANG / SKILLS_SWE / SKILLS_AI_ML)
+#   aliases:  extra spellings to find in a job description (case-insensitive)
+#   case_sensitive: true for names that are also common English words (Go, R, Swift, React)
+#   evidence: where the skill is used
+#
+# To add a skill: add it here with honest evidence. Nothing else needs to change.
+# =============================================================================
+
+# Skills lines, in the order they appear on the resume.
+# `always` skills are on every resume; `default` fills any space left after
+# pinned and JD-matched skills, in this order. Each line is capped at
+# `max_chars` so it never wraps (Times New Roman 10.5pt wraps at ~88 chars).
+rows:
+  SKILLS_LANG:
+    label: Languages
+    max_chars: 84
+    always: [Python, SQL]
+    default: [Python, C++, Java, JavaScript, SQL, R]
+  SKILLS_SWE:
+    label: Software Engineering
+    max_chars: 84
+    always: [FastAPI, Docker]
+    default: [FastAPI, REST APIs, Docker, Git, CI/CD, PostgreSQL]
+  SKILLS_AI_ML:
+    label: AI & Machine Learning
+    max_chars: 84
+    always: [PyTorch, scikit-learn]
+    default: [PyTorch, TensorFlow, scikit-learn, XGBoost, LangChain, LangGraph, ChromaDB]
+
+skills:
+  # ── Languages ──────────────────────────────────────────────────────────────
+  Python:
+    row: SKILLS_LANG
+    aliases: [python3]
+    evidence: [BASE, DEX, PLANSIGHT, SKYRIPPLE, TOUDM, NETRESCUE, PACKETLENS, QROUTE, BLENDR]
+  C++:
+    row: SKILLS_LANG
+    aliases: [cpp]
+    evidence: [BASE, NEC_AI]
+  Java:
+    row: SKILLS_LANG
+    evidence: [BASE]
+  JavaScript:
+    row: SKILLS_LANG
+    aliases: [ecmascript]
+    evidence: [BASE, INDIAUNPACKED]
+  TypeScript:
+    row: SKILLS_LANG
+    evidence: [QROUTE, INDIAUNPACKED, SKYRIPPLE]
+  SQL:
+    row: SKILLS_LANG
+    evidence: [BASE, TOUDM, SKYRIPPLE]
+  R:
+    row: SKILLS_LANG
+    case_sensitive: true
+    aliases: [RStudio]
+    evidence: [BASE]
+  Swift:
+    row: SKILLS_LANG
+    case_sensitive: true
+    aliases: [Swift 6]
+    evidence: [DEX]
+  Go:
+    row: SKILLS_LANG
+    case_sensitive: true
+    aliases: [Golang, golang]
+    evidence: [TOUDM]
+
+  # ── Software Engineering ──────────────────────────────────────────────────
+  FastAPI:
+    row: SKILLS_SWE
+    evidence: [BASE, DEX, SKYRIPPLE, QROUTE, BLENDR, TOUDM]
+  REST APIs:
+    row: SKILLS_SWE
+    aliases: [REST, RESTful, REST API, RESTful APIs, RESTful API]
+    evidence: [BASE, NEC_SWE, TOUDM, QROUTE]
+  Docker:
+    row: SKILLS_SWE
+    aliases: [containers, containerization, docker-compose, docker compose]
+    evidence: [BASE, TOUDM]
+  Git:
+    row: SKILLS_SWE
+    aliases: [GitHub, version control]
+    evidence: [BASE]
+  CI/CD:
+    row: SKILLS_SWE
+    aliases: [continuous integration, continuous delivery, continuous deployment, CI / CD]
+    evidence: [BASE, TOUDM]
+  GitHub Actions:
+    row: SKILLS_SWE
+    evidence: [TOUDM]
+  PostgreSQL:
+    row: SKILLS_SWE
+    aliases: [Postgres]
+    evidence: [BASE, TOUDM]
+  SQLite:
+    row: SKILLS_SWE
+    evidence: [SKYRIPPLE]
+  Redis:
+    row: SKILLS_SWE
+    evidence: [TOUDM]
+  SQLAlchemy:
+    row: SKILLS_SWE
+    evidence: [TOUDM]
+  AWS:
+    row: SKILLS_SWE
+    aliases: [Amazon Web Services, EC2, ECS, S3, RDS]
+    evidence: [TOUDM]
+  Terraform:
+    row: SKILLS_SWE
+    aliases: [infrastructure as code, IaC]
+    evidence: [TOUDM]
+  Pydantic:
+    row: SKILLS_SWE
+    evidence: [DEX, PLANSIGHT, SKYRIPPLE, QROUTE]
+  pytest:
+    row: SKILLS_SWE
+    aliases: [unit testing, unit tests]
+    evidence: [PLANSIGHT, QROUTE]
+  Linux:
+    row: SKILLS_SWE
+    aliases: [Unix, POSIX]
+    evidence: [NETRESCUE]
+  TCP/IP:
+    row: SKILLS_SWE
+    aliases: [TCP, IPv4, IPv6, network protocols, networking protocols]
+    evidence: [PACKETLENS, NETRESCUE]
+  Mininet:
+    row: SKILLS_SWE
+    evidence: [NETRESCUE]
+  Open vSwitch:
+    row: SKILLS_SWE
+    aliases: [OVS, OpenFlow]
+    evidence: [NETRESCUE]
+  Next.js:
+    row: SKILLS_SWE
+    aliases: [NextJS, Next js]
+    evidence: [QROUTE, BLENDR, SKYRIPPLE, TOUDM]
+  React:
+    row: SKILLS_SWE
+    case_sensitive: true
+    aliases: [React.js, ReactJS]
+    evidence: [QROUTE, BLENDR, SKYRIPPLE, TOUDM]
+  Tailwind CSS:
+    row: SKILLS_SWE
+    aliases: [Tailwind, TailwindCSS]
+    evidence: [QROUTE, BLENDR, SKYRIPPLE]
+  Three.js:
+    row: SKILLS_SWE
+    aliases: [ThreeJS, WebGL]
+    evidence: [INDIAUNPACKED]
+  Astro:
+    row: SKILLS_SWE
+    case_sensitive: true
+    evidence: [INDIAUNPACKED]
+  SwiftUI:
+    row: SKILLS_SWE
+    evidence: [DEX]
+  SwiftData:
+    row: SKILLS_SWE
+    aliases: [CloudKit, Core Data]
+    evidence: [DEX]
+  Stripe:
+    row: SKILLS_SWE
+    evidence: [TOUDM]
+
+  # ── AI & Machine Learning ─────────────────────────────────────────────────
+  PyTorch:
+    row: SKILLS_AI_ML
+    aliases: [torch]
+    evidence: [BASE, TOUDM]
+  TensorFlow:
+    row: SKILLS_AI_ML
+    evidence: [BASE]
+  scikit-learn:
+    row: SKILLS_AI_ML
+    aliases: [sklearn, scikit learn]
+    evidence: [BASE, BLENDR, TOUDM]
+  XGBoost:
+    row: SKILLS_AI_ML
+    aliases: [gradient boosting, gradient-boosted, LightGBM]
+    evidence: [BASE, HERE, BLENDR]
+  LangChain:
+    row: SKILLS_AI_ML
+    evidence: [BASE]
+  LangGraph:
+    row: SKILLS_AI_ML
+    evidence: [BASE, ONIX]
+  ChromaDB:
+    row: SKILLS_AI_ML
+    aliases: [Chroma, vector database, vector databases, vector store, vector DB]
+    evidence: [BASE]
+  NumPy:
+    row: SKILLS_AI_ML
+    evidence: [QROUTE]
+  pandas:
+    row: SKILLS_AI_ML
+    evidence: [SKYRIPPLE, TOUDM]
+  SciPy:
+    row: SKILLS_AI_ML
+    evidence: [TOUDM]
+  NetworkX:
+    row: SKILLS_AI_ML
+    aliases: [graph algorithms]
+    evidence: [QROUTE]
+  Apache Parquet:
+    row: SKILLS_AI_ML
+    aliases: [Parquet, PyArrow, Apache Arrow]
+    evidence: [SKYRIPPLE, TOUDM]
+  Gemini API:
+    row: SKILLS_AI_ML
+    aliases: [Gemini, google-genai, LLM APIs, LLM API]
+    evidence: [DEX, PLANSIGHT, SKYRIPPLE]
+  Shapely:
+    row: SKILLS_AI_ML
+    aliases: [computational geometry, GIS, geospatial]
+    evidence: [PLANSIGHT]
+  librosa:
+    row: SKILLS_AI_ML
+    aliases: [audio signal processing, music information retrieval]
+    evidence: [BLENDR]
+  Demucs:
+    row: SKILLS_AI_ML
+    aliases: [source separation]
+    evidence: [BLENDR]
+  Qiskit:
+    row: SKILLS_AI_ML
+    aliases: [OpenQASM]
+    evidence: [QROUTE]
+  Pillow:
+    row: SKILLS_AI_ML
+    aliases: [PIL]
+    evidence: [PLANSIGHT]
+
+# =============================================================================
+# Topics: JD phrases used ONLY to score projects (and pick the track).
+# They are never printed on the resume.
+# =============================================================================
+topics:
+  llm:
+    aliases: [LLM, LLMs, large language model, large language models, generative AI, GenAI, prompt engineering, structured outputs, foundation models]
+  agents:
+    aliases: [agentic, AI agents, agent, agents, multi-agent, agent orchestration, tool use]
+  computer_vision:
+    aliases: [computer vision, vision-language, VLM, VLMs, image processing, multimodal, object tracking]
+  nlp:
+    aliases: [NLP, natural language processing, named entity recognition, NER, text extraction]
+  deep_learning:
+    aliases: [deep learning, neural networks, neural network, diffusion, diffusion models, generative models]
+  classical_ml:
+    aliases: [machine learning models, classification, ranking, learning to rank, feature engineering, model evaluation, AUC]
+  simulation:
+    aliases: [simulation, simulations, discrete-event, discrete event, Monte Carlo, operations research, optimization algorithms, mathematical optimization, what-if analysis]
+  data_engineering:
+    aliases: [data pipelines, data pipeline, ETL, data engineering, columnar, batch processing, data modeling, data validation]
+  synthetic_data:
+    aliases: [synthetic data, privacy, differential privacy, data privacy, data clean room, clean room]
+  security:
+    aliases: [cryptography, encryption, security, secure enclaves, attestation, zero trust]
+  distributed_systems:
+    aliases: [distributed systems, backend systems, scalability, state machine, state machines, concurrency, multithreading, fault tolerance, reliability, observability]
+  cloud:
+    aliases: [cloud, cloud infrastructure, infrastructure, microservices, serverless]
+  networking:
+    aliases: [networking, network engineering, packet, packets, packet analysis, SDN, software-defined networking, spanning tree, failover, network telemetry]
+  systems_programming:
+    aliases: [systems programming, low-level, binary parsing, protocols, parsers, parser, compilers, compiler]
+  quantum:
+    aliases: [quantum, quantum computing, qubit, qubits, quantum circuits]
+  algorithms:
+    aliases: [algorithms, data structures, graph, graphs, routing, dynamic programming, scheduling]
+  frontend:
+    aliases: [frontend, front-end, front end, UI, user interface, web development, full-stack, full stack, fullstack]
+  data_visualization:
+    aliases: [data visualization, visualization, dashboards, dashboard, D3, charts, SVG]
+  mobile:
+    aliases: [iOS, mobile, mobile development, Apple platforms, on-device]
+  audio:
+    aliases: [audio, music, speech, signal processing]
+  statistics:
+    aliases: [statistics, statistical modeling, statistical analysis, hypothesis testing, A/B testing, experimentation, causal inference, regression, probability]
+  analytics:
+    aliases: [analytics, business intelligence, Tableau, Power BI, Excel, reporting, metrics, KPIs, insights]
+  testing:
+    aliases: [testing, test-driven, TDD, test coverage, QA automation]
+  payments:
+    aliases: [payments, fintech, billing, escrow, marketplace]
+
+# Topics that push the track toward DATA_SCIENCE (used only to choose certifications).
+data_science_topics: [statistics, analytics, classical_ml]
+
+# Certifications line, chosen by track (the only thing the track changes).
+certifications:
+  AI_ENGINEERING: Docker Foundations (Docker, Inc.), DevOps Professional Certificate (LinkedIn)
+  DATA_SCIENCE: Intermediate Machine Learning, Intro to Machine Learning
