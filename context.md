@@ -22,8 +22,9 @@ Both job selection and resume content are decided **deterministically, without a
 | Tailor for one JD | put headers + JD in `manual_input.txt`, then `./manual.sh` |
 | See picks without making a PDF | `./manual.sh --dry-run` |
 | Valid project IDs and skills | `./manual.sh list` |
+| Validate config after any edit (YAML agreement, slots, one-line bullets, page fit) | `./manual.sh check` |
 | A folder of JDs | `./manual.sh --batch jobs/ --no-discord` |
-| Tests | `.venv/bin/python -m pytest -q` |
+| Tests | `.venv/bin/python -m pytest -q` (engine tests use the sample config in `tests/fixtures/`; `tests/test_config.py` checks the real config) |
 
 Always use `.venv/bin/python` (the scripts do this automatically).
 

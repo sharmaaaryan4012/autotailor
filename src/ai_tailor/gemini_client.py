@@ -71,9 +71,9 @@ class ResumePatch(BaseModel):
             "unless the role is explicitly Systems/HPC."
         ),
     )
-    selected_projects: list[Literal["DEX", "PLANSIGHT", "SKYRIPPLE", "TOUDM", "NETRESCUE", "PACKETLENS", "QROUTE", "INDIAUNPACKED", "BLENDR"]] = Field(
-        ...,
-        description="Exactly 2 or 3 projects that best fit the job description.",
+    selected_projects: list[str] = Field(
+        default_factory=list,
+        description="Unused by the pipeline (projects are chosen deterministically). Leave empty.",
     )
 
     @field_validator("extracted_keywords")
@@ -83,46 +83,27 @@ class ResumePatch(BaseModel):
         cleaned = [item.strip() for item in v if item and item.strip()]
         return cleaned[:5]
 
-    @field_validator("selected_projects")
-    @classmethod
-    def validate_projects(cls, v: list[str]) -> list[str]:
-        seen = set()
-        deduped = []
-        for p in v:
-            if p not in seen:
-                seen.add(p)
-                deduped.append(p)
-        if len(deduped) > 3:
-            return deduped[:3]
-        if len(deduped) < 2:
-            defaults = ["TOUDM", "SKYRIPPLE", "PLANSIGHT"]
-            for d in defaults:
-                if d not in deduped:
-                    deduped.append(d)
-                if len(deduped) == 2:
-                    break
-        return deduped
-
 
 # ---------------------------------------------------------------------------
 # System Prompt (Classification & Keyword Extraction ONLY)
 # ---------------------------------------------------------------------------
 
-_SYSTEM_PROMPT = """\
+_DEFAULT_CANDIDATE = (
+    "an upcoming new graduate with a technical degree (no PhD) and internship experience, "
+    "targeting entry-level applied ML, AI engineering, software engineering and data science roles"
+)
+
+_PROMPT_TEMPLATE = """\
 You are an expert technical recruiter and resume analyst.
-Your job is to read the provided Job Description (JD) and perform ONLY three tasks:
+The candidate is {candidate}.
+Read the provided Job Description (JD) and perform ONLY two tasks:
 
 1. Classification & Scoring:
    - Categorize the role as AI_ENGINEERING, DATA_SCIENCE, or IRRELEVANT.
-   - Compute a fit_score (0-100) assessing suitability for a new graduate (BS Math & CS + Master in Management).
-   - SCORING RULES:
-     * Strongly prioritize core technical roles: "Machine Learning Engineer", "Applied AI Engineer", "Software Engineer", and "Data Scientist".
-     * Apply a severe penalty (-50 points) for generic titles like "Data and Analytics", "Data Analytics", or business-oriented roles that do NOT have "Engineer" or "Scientist" attached.
-     * Hard-classify non-technical/business roles (advisors, generic business analysts, operations, sales, rotational development programs) as IRRELEVANT with fit_score < 40.
-     * STRICT RESEARCH EXCLUSION: The candidate targets applied engineering, machine learning engineering, software engineering, and applied data science roles. Pure research roles (e.g., 'Research Scientist', 'Machine Learning Researcher', 'Quantitative Researcher', 'Research Fellow', 'Postdoctoral') or roles centered on academic research publications rather than applied software/ML delivery must be classified as IRRELEVANT with fit_score < 30.
-     * STRICT EXPERIENCE CONSTRAINT: The candidate is an upcoming new graduate (BS May 2026, Master in Management June 2027) with high-impact internships, NOT multi-year full-time industry tenure. If a role strictly requires past full-time professional experience (e.g. 2+ years, 3+ years, Level 2/II, Senior, Specialist) or states prior full-time industry experience is mandatory, classify as IRRELEVANT with fit_score < 30.
-     * STRICT DEGREE CONSTRAINT: The candidate holds a BS in Mathematics & Computer Science (UIUC Grainger) and a Master in Management (Northwestern Kellogg). The candidate does NOT hold a PhD. If a role strictly requires or targets PhD/Doctoral candidates (e.g., 'PhD Early Career', 'PhD Research Scientist', 'Doctorate required') with no BS/MS alternative, classify as IRRELEVANT with fit_score < 30.
-     * CANDIDATE CALIBER CONSTRAINT: The candidate is an elite technical graduate with production experience in deep learning, distributed simulations, and agentic AI. Reject sub-level or low-complexity engineering roles (e.g., 'Level 0', 'Skill Level 0', IT support, help desk, technician, manual QA, data collection) as IRRELEVANT with fit_score < 20.
+   - Compute a fit_score (0-100) for this candidate.
+   - Classify as IRRELEVANT (fit_score < 30): non-technical or business roles, pure research roles,
+     roles that require multi-year full-time experience (2+ years, Level II, Senior, Specialist),
+     PhD-only roles, and sub-level roles (Level 0, IT support, help desk, manual QA, data collection).
 
 2. Technical Keyword Extraction:
    - Extract ONLY "Core Requirements" rather than "Nice-to-haves" or preferred qualifications.
@@ -133,16 +114,18 @@ Your job is to read the provided Job Description (JD) and perform ONLY three tas
    - Do NOT rewrite or modify any resume bullets.
    - Do NOT hallucinate credentials or skills outside technical software/data domain.
 
-3. Project Selection:
-   - Based on the Job Description, select EXACTLY 2 or 3 projects from the available list that demonstrate the most relevant skills.
-   - For systems/infrastructure/compiler roles, prefer NETRESCUE, PACKETLENS, QROUTE, or TOUDM.
-   - For modeling/AI/scientific simulation roles, prefer PLANSIGHT, SKYRIPPLE, BLENDR, QROUTE, or DEX.
-   - For frontend/full-stack/data visualization roles, prefer INDIAUNPACKED, BLENDR, QROUTE, or DEX.
-   - You must output exactly 2 or 3 project IDs.
-   - Available projects: DEX, PLANSIGHT, SKYRIPPLE, TOUDM, NETRESCUE, PACKETLENS, QROUTE, INDIAUNPACKED, BLENDR.
-
 Return ONLY valid JSON matching the requested schema.
 """
+
+
+def _system_prompt() -> str:
+    """Build the prompt from config/candidate_profile.yaml's `llm_candidate_summary`, if set."""
+    try:
+        from src.renderer.pdf_generator import load_candidate_profile
+        summary = (load_candidate_profile() or {}).get("llm_candidate_summary") or _DEFAULT_CANDIDATE
+    except Exception:
+        summary = _DEFAULT_CANDIDATE
+    return _PROMPT_TEMPLATE.format(candidate=str(summary).strip().rstrip("."))
 
 
 # ---------------------------------------------------------------------------
@@ -222,7 +205,7 @@ def generate_patch(job_description: str) -> ResumePatch:
             model=_MODEL,
             contents=job_description,
             config=types.GenerateContentConfig(
-                system_instruction=_SYSTEM_PROMPT,
+                system_instruction=_system_prompt(),
                 response_mime_type="application/json",
                 response_json_schema=ResumePatch.model_json_schema(),
                 temperature=0.1,

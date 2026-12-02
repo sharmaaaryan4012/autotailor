@@ -8,7 +8,9 @@ cd "$SCRIPT_DIR" || exit 1
 PYTHON_BIN="$SCRIPT_DIR/.venv/bin/python"
 [ -f "$PYTHON_BIN" ] || PYTHON_BIN="python3"
 LOG="$SCRIPT_DIR/data/cron.log"
-PLIST="$HOME/Library/LaunchAgents/com.aaryan.autotailor.plist"
+# launchd job label; set AUTOTAILOR_LABEL if you named your plist differently.
+LABEL="${AUTOTAILOR_LABEL:-com.$(id -un).autotailor}"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 
 usage() {
     cat <<'HELP'
@@ -48,7 +50,7 @@ HELP
 
 summary() {
     echo "Schedule:"
-    if launchctl print "gui/$(id -u)/com.aaryan.autotailor" >/dev/null 2>&1; then
+    if launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1; then
         /usr/libexec/PlistBuddy -c "Print :StartCalendarInterval" "$PLIST" 2>/dev/null \
             | awk '/Hour/{h=$3} /Minute/{m=$3} /}/{if(h!=""){printf "  every day at %02d:%02d\n", h, m; h=""}}'
     else

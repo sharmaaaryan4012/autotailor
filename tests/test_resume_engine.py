@@ -9,14 +9,10 @@ from src.ai_tailor.jd_matcher import JDMatcher
 from src.ai_tailor.patch_applier import apply_patch
 from src.ai_tailor.selector import SelectionError, plan_resume
 from src.manual import parse_input_text
+from tests.conftest import FIXTURES, SAMPLE_BASE
 
-ROOT = Path(__file__).resolve().parent.parent
-TEMPLATE = ROOT / "data" / "base_resumes" / "template_master.md"
-
-
-@pytest.fixture(scope="module")
-def inv():
-    return load_inventory()
+# Engine tests use the sample config in tests/fixtures (see conftest.py).
+TEMPLATE = SAMPLE_BASE
 
 
 @pytest.fixture(scope="module")
@@ -27,7 +23,7 @@ def matcher(inv):
 # ── inventory ────────────────────────────────────────────────────────────────
 
 def test_inventory_loads_and_every_project_is_tagged(inv):
-    assert len(inv.projects) >= 9
+    assert len(inv.projects) >= 6
     for p in inv.projects.values():
         assert p.skills, f"{p.id} has no skill tags"
         assert p.topics, f"{p.id} has no topic tags"
@@ -38,8 +34,8 @@ def test_resolve_aliases_and_project_names(inv):
     assert inv.resolve_skill("postgres").name == "PostgreSQL"
     assert inv.resolve_skill("golang").name == "Go"
     assert inv.resolve_skill("Kubernetes") is None
-    assert inv.resolve_project("India Unpacked").id == "INDIAUNPACKED"
-    assert inv.resolve_project("qroute").id == "QROUTE"
+    assert inv.resolve_project("Pocket Coach").id == "POCKETCOACH"
+    assert inv.resolve_project("netprobe").id == "NETPROBE"
 
 
 # ── matcher ──────────────────────────────────────────────────────────────────
@@ -106,20 +102,21 @@ def test_no_jd_gives_the_default_resume(inv):
 def test_near_tie_prefers_live_then_newer(inv):
     from src.ai_tailor.selector import _rank
     scores = {pid: (0.0, []) for pid in inv.projects}
-    scores["PACKETLENS"] = (10.0, [])     # GitHub link
-    scores["QROUTE"] = (9.5, [])          # live site, within 10%
-    scores["NETRESCUE"] = (5.0, [])
+    scores["NETPROBE"] = (10.0, [])       # GitHub link
+    scores["TRAILMAP"] = (9.5, [])        # live site, within 10%
+    scores["CHURNCAST"] = (5.0, [])
     ranked = _rank(inv, scores)
-    assert ranked[:3] == ["QROUTE", "PACKETLENS", "NETRESCUE"]
-    scores["QROUTE"] = (8.0, [])          # clear gap: score wins
-    assert _rank(inv, scores)[:2] == ["PACKETLENS", "QROUTE"]
+    assert ranked[:3] == ["TRAILMAP", "NETPROBE", "CHURNCAST"]
+    scores["TRAILMAP"] = (8.0, [])        # clear gap: score wins
+    assert _rank(inv, scores)[:2] == ["NETPROBE", "TRAILMAP"]
 
 
 def test_order_recent_keeps_picks_and_bullets(inv):
-    rel = plan_resume(inv, "", project_pins=["QROUTE", "NETRESCUE", "DEX"])
-    rec = plan_resume(inv, "", project_pins=["QROUTE", "NETRESCUE", "DEX"], order="recent")
+    pins = ["TRAILMAP", "NETPROBE", "POCKETCOACH"]
+    rel = plan_resume(inv, "", project_pins=pins)
+    rec = plan_resume(inv, "", project_pins=pins, order="recent")
     assert {(c.id, c.bullets) for c in rel.projects} == {(c.id, c.bullets) for c in rec.projects}
-    assert [c.id for c in rec.projects] == ["DEX", "QROUTE", "NETRESCUE"]
+    assert [c.id for c in rec.projects] == ["POCKETCOACH", "TRAILMAP", "NETPROBE"]
     with pytest.raises(SelectionError, match="Order"):
         plan_resume(inv, "", order="alphabetical")
 
@@ -134,21 +131,23 @@ def test_selection_is_deterministic(inv):
 
 
 def test_jd_steers_project_choice(inv):
-    quantum = plan_resume(inv, "Requirements:\n- Qiskit, quantum circuits, compilers, NumPy")
-    assert quantum.projects[0].id == "QROUTE"
-    network = plan_resume(inv, "Requirements:\n- Linux networking, TCP/IP, packet analysis, Open vSwitch")
-    assert {c.id for c in network.projects[:2]} == {"NETRESCUE", "PACKETLENS"}
+    vision = plan_resume(inv, "Requirements:\n- PyTorch, NumPy, computer vision, deep learning")
+    assert vision.projects[0].id == "SIGHTLINE"
+    network = plan_resume(inv, "Requirements:\n- Linux networking, TCP/IP, packet analysis")
+    assert network.projects[0].id == "NETPROBE"
     ios = plan_resume(inv, "Requirements:\n- Swift, SwiftUI, iOS")
-    assert ios.projects[0].id == "DEX"
+    assert ios.projects[0].id == "POCKETCOACH"
+    ds = plan_resume(inv, "Requirements:\n- scikit-learn, XGBoost, A/B testing, R, statistics")
+    assert ds.projects[0].id == "CHURNCAST"
 
 
 def test_pinned_projects_and_layouts(inv):
-    two = plan_resume(inv, "", project_pins=["dex", "Blendr"])
-    assert [(c.id, c.bullets) for c in two.projects] == [("DEX", 4), ("BLENDR", 4)]
-    one = plan_resume(inv, "Requirements: Qiskit", project_pins=["PacketLens"])
-    assert one.projects[0].id == "PACKETLENS"
+    two = plan_resume(inv, "", project_pins=["pocketcoach", "ChurnCast"])
+    assert [(c.id, c.bullets) for c in two.projects] == [("POCKETCOACH", 4), ("CHURNCAST", 4)]
+    one = plan_resume(inv, "Requirements: Swift", project_pins=["NetProbe"])
+    assert one.projects[0].id == "NETPROBE"
     assert len(one.projects) in (2, 3)
-    forced = plan_resume(inv, "", project_pins=["dex"], project_count=2)
+    forced = plan_resume(inv, "", project_pins=["pocketcoach"], project_count=2)
     assert [c.bullets for c in forced.projects] == [4, 4]
 
 
@@ -156,15 +155,15 @@ def test_unknown_or_too_many_pins_fail(inv):
     with pytest.raises(SelectionError, match="Unknown project"):
         plan_resume(inv, "", project_pins=["NotAProject"])
     with pytest.raises(SelectionError, match="At most 3"):
-        plan_resume(inv, "", project_pins=["DEX", "QROUTE", "BLENDR", "TOUDM"])
+        plan_resume(inv, "", project_pins=["POCKETCOACH", "SIGHTLINE", "TRAILMAP", "NETPROBE"])
     with pytest.raises(SelectionError, match="not in config/skills.yaml"):
         plan_resume(inv, "", skill_pins=["Kubernetes"])
 
 
 def test_pinned_skills_go_first_on_their_row(inv):
-    plan = plan_resume(inv, "", skill_pins=["Swift", "Qiskit"])
+    plan = plan_resume(inv, "", skill_pins=["Swift", "NumPy"])
     assert plan.skills["SKILLS_LANG"][0].name == "Swift"
-    assert plan.skills["SKILLS_AI_ML"][0].name == "Qiskit"
+    assert plan.skills["SKILLS_AI_ML"][0].name == "NumPy"
 
 
 def test_skill_rows_never_exceed_budget(inv):
@@ -196,19 +195,19 @@ def test_build_fills_slots_and_passes_audit(inv):
     assert "SwiftUI" in html
     projects = html.split("<!-- ID: PROJECTS_START -->", 1)[1]
     assert projects.count("<li>") == 9
-    assert inv.projects["DEX"].header in projects
+    assert inv.projects["POCKETCOACH"].header in projects
     report = format_report(plan, inv, "Acme", "iOS Engineer")
-    assert "DEX" in report and "pinned" not in report.split("Projects:")[1].split("Skills:")[0]
+    assert "POCKETCOACH" in report and "pinned" not in report.split("Projects:")[1].split("Skills:")[0]
 
 
-def test_patch_applier_drops_unknown_llm_keywords(tmp_path):
+def test_patch_applier_drops_unknown_llm_keywords(tmp_path, sample_everywhere):
     base = tmp_path / "base.md"
     base.write_text(TEMPLATE.read_text(encoding="utf-8"), encoding="utf-8")
-    html = apply_patch(str(base), ["Kubernetes", "pytorch", "Swift"], ["QROUTE", "BOGUS"], "AI_ENGINEERING")
+    html = apply_patch(str(base), ["Kubernetes", "pytorch", "Swift"], ["POCKETCOACH", "BOGUS"], "AI_ENGINEERING")
     skills = re.search(r"<h2>Skills</h2>(.*?)<h2>", html, re.S).group(1)
     assert "Kubernetes" not in skills
     assert "Swift" in skills
-    assert "qroute.saaryan.com" in html
+    assert "pocketcoach.johndoe.dev" in html
 
 
 # ── manual input parsing ─────────────────────────────────────────────────────
@@ -253,21 +252,22 @@ def test_no_jd_keeps_hand_picked_bullets(inv):
 
 
 def test_jd_picks_relevant_bullets_and_keeps_the_lead(inv):
-    plan = plan_resume(inv, "Requirements:\n- PostgreSQL, Stripe payments, state machines",
-                       project_pins=["TOUDM", "DEX", "QROUTE"])
-    toudm = plan.projects[0]
-    assert toudm.bullet_indices[0] == 0           # summary bullet always first
-    assert 3 in toudm.bullet_indices              # the Postgres/Stripe bullet is chosen
+    plan = plan_resume(inv, "Requirements:\n- PostgreSQL, payments ledger, state machines",
+                       project_pins=["SIGHTLINE", "LEDGERFLOW", "TRAILMAP"])
+    ledger = plan.projects[1]
+    assert ledger.bullets == 3
+    assert ledger.bullet_indices[0] == 0          # summary bullet always first
+    assert 3 in ledger.bullet_indices             # the Postgres state-machine bullet is chosen
 
 
 def test_experience_is_reordered_not_changed(inv):
     base = TEMPLATE.read_text(encoding="utf-8")
-    plan = plan_resume(inv, "Requirements:\n- LangGraph agents and LLM orchestration")
+    plan = plan_resume(inv, "Requirements:\n- React frontend and data visualization dashboards")
     html = build_resume(base, plan, inv)
-    onix = re.search(r"Onix Networking.*?</ul>", html, re.S).group(0)
-    ids = re.findall(r"ID: (ONIX_\d+)", onix)
-    assert ids[0] == "ONIX_01" and ids[1] == "ONIX_03"
-    assert sorted(ids) == ["ONIX_01", "ONIX_02", "ONIX_03", "ONIX_04"]
+    globex = re.search(r"Globex Corporation.*?</ul>", html, re.S).group(0)
+    ids = re.findall(r"ID: (GLOBEX_\d+)", globex)
+    assert ids[0] == "GLOBEX_01" and ids[1] == "GLOBEX_04"
+    assert sorted(ids) == ["GLOBEX_01", "GLOBEX_02", "GLOBEX_03", "GLOBEX_04"]
 
 
 def test_gap_report_lists_unclaimed_tools(inv):
@@ -279,13 +279,13 @@ def test_gap_report_lists_unclaimed_tools(inv):
 
 
 def test_excludes(inv):
-    plan = plan_resume(inv, "Requirements: Qiskit, quantum", exclude_projects=["QROUTE"],
+    plan = plan_resume(inv, "Requirements: Swift, SwiftUI, iOS", exclude_projects=["POCKETCOACH"],
                        exclude_skills=["Python", "Docker"])
-    assert "QROUTE" not in [c.id for c in plan.projects]
+    assert "POCKETCOACH" not in [c.id for c in plan.projects]
     names = {c.name for row in plan.skills.values() for c in row}
     assert not names & {"Python", "Docker"}
     with pytest.raises(SelectionError, match="pinned and excluded"):
-        plan_resume(inv, "", project_pins=["DEX"], exclude_projects=["dex"])
+        plan_resume(inv, "", project_pins=["SIGHTLINE"], exclude_projects=["sightline"])
 
 
 def test_parse_exclude_headers():
@@ -296,12 +296,13 @@ def test_parse_exclude_headers():
 
 def test_inventory_rejects_bad_bullet_tags(tmp_path):
     from src.ai_tailor.inventory import InventoryError
-    text = (ROOT / "config" / "projects.yaml").read_text(encoding="utf-8")
-    bad = text.replace("- [Swift, FastAPI, mobile, llm]", "- [Kubernetes, mobile]", 1)
+    text = (FIXTURES / "projects.yaml").read_text(encoding="utf-8")
+    bad = text.replace("- [Swift, SwiftUI, FastAPI, mobile]", "- [Kubernetes, mobile]", 1)
+    assert bad != text
     path = tmp_path / "projects.yaml"
     path.write_text(bad, encoding="utf-8")
     with pytest.raises(InventoryError, match="Kubernetes"):
-        load_inventory(projects_path=path)
+        load_inventory(FIXTURES / "skills.yaml", path, FIXTURES / "experience.yaml")
 
 
 # ── rendered PDF (needs Playwright's Chromium) ───────────────────────────────
@@ -311,7 +312,7 @@ def test_render_and_ats_read_back(inv, tmp_path):
     from src.manual import run_ats_check
     from src.renderer.pdf_generator import render_to_pdf
 
-    plan = plan_resume(inv, "Requirements: Swift, SwiftUI, Qiskit")
+    plan = plan_resume(inv, "Requirements: Swift, SwiftUI, NumPy")
     html = build_resume(TEMPLATE.read_text(encoding="utf-8"), plan, inv)
     pdf = tmp_path / "r.pdf"
     if not render_to_pdf(html, str(pdf)):
@@ -323,41 +324,18 @@ def test_render_and_ats_read_back(inv, tmp_path):
     assert len(problems) == 2
 
 
-def test_every_project_bullet_renders_on_one_line(inv):
+def test_every_sample_bullet_renders_on_one_line(inv):
     """The 12-line project budget assumes every header and bullet is exactly one line."""
-    sync_api = pytest.importorskip("playwright.sync_api")
-    css = (ROOT / "templates" / "resume_template.html").read_text(encoding="utf-8").split("<style>")[1].split("</style>")[0]
-    body = "".join(
-        f'<div class="p" data-id="{p.id}">{p.header}<ul>' + "".join(f"<li>{b}</li>" for b in p.bullets[4]) + "</ul></div>"
-        for p in inv.projects.values()
-    )
-    try:
-        with sync_api.sync_playwright() as pw:
-            browser = pw.chromium.launch()
-            page = browser.new_page()
-            page.set_viewport_size({"width": 717, "height": 1100})
-            page.emulate_media(media="print")
-            page.set_content(f"<html><head><style>{css}</style></head><body>{body}</body></html>")
-            rows = page.evaluate("""() => [...document.querySelectorAll('.p')].map(d => [d.dataset.id,
-                d.querySelector('.row').getBoundingClientRect().height,
-                [...d.querySelectorAll('li')].map(l => l.getBoundingClientRect().height)])""")
-            browser.close()
-    except Exception as exc:  # Chromium missing
-        pytest.skip(f"Chromium not available: {exc}")
-    line = rows[0][1]
-    wrapped = [f"{pid} bullet {i + 1}" for pid, _, heights in rows for i, h in enumerate(heights) if h > line * 1.5]
-    assert not wrapped, f"These bullets wrap to two lines; shorten them: {wrapped}"
-
-
-def test_all_three_project_combos_fit_one_page(inv, tmp_path):
     pytest.importorskip("playwright")
-    from itertools import combinations
-    from src.renderer.pdf_generator import render_to_pdf
+    from src.ai_tailor.doctor import wrapped_lines
+    try:
+        wrapped = wrapped_lines(inv)
+    except Exception as exc:
+        pytest.skip(f"Chromium not available: {exc}")
+    assert wrapped == []
 
-    base = TEMPLATE.read_text(encoding="utf-8")
-    ids = list(inv.projects)
-    # Every project in every slot at least once, without rendering all 504 orderings.
-    trios = [tuple(ids[(i + k) % len(ids)] for k in range(3)) for i in range(len(ids))]
-    for trio in trios:
-        plan = plan_resume(inv, "", project_pins=list(trio))
-        assert render_to_pdf(build_resume(base, plan, inv), str(tmp_path / "r.pdf")), f"{trio} overflowed"
+
+def test_every_sample_project_fits_one_page_in_every_slot(inv):
+    pytest.importorskip("playwright")
+    from src.ai_tailor.doctor import overflowing_layouts
+    assert overflowing_layouts(inv, TEMPLATE.read_text(encoding="utf-8")) == []

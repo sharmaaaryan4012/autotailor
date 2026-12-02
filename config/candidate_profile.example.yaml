@@ -26,3 +26,9 @@ gpa_2: "GPA: 3.80/4.00"
 
 project_1: "The Open Universal Data Marketplace"
 project_2: "SkyRipple"
+
+# Optional: one-sentence description of you, used only by the optional Gemini
+# relevance check (./run.sh --gemini). Leave it out to use a generic new-grad summary.
+llm_candidate_summary: >-
+  an upcoming new graduate (BS Computer Science, May 2026; no PhD) with ML and software
+  internships, targeting entry-level ML engineering, software engineering and data science roles

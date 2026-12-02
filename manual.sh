@@ -29,6 +29,8 @@ Headers you can put at the top of the input file (all optional), then --- and th
 Commands
   help              Show this menu
   list              Valid project IDs and skills
+  check             Validate your config: YAML files agree, base resume slots, every bullet
+                    on one line, every project combination fits one page. Run after any edit.
 
 Options
   --dry-run         Show the picks and reasons, no PDF
@@ -52,6 +54,7 @@ HELP
 case "$1" in
     help|-h|--help) usage; exit 0 ;;
     list|--list) exec "$PYTHON_BIN" -m src.manual --list ;;
+    check|--check) exec "$PYTHON_BIN" -m src.ai_tailor.doctor ;;
 esac
 
 if [ "$1" = "--batch" ]; then

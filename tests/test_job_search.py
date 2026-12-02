@@ -68,9 +68,9 @@ Minimum Qualifications
 """
 
 
-def test_fit_rewards_overlap_and_punishes_gaps():
-    good = score_job("Machine Learning Engineer, New Grad", GOOD_JD)
-    bad = score_job("Software Engineer", BAD_JD)
+def test_fit_rewards_overlap_and_punishes_gaps(inv):
+    good = score_job("Machine Learning Engineer, New Grad", GOOD_JD, inv)
+    bad = score_job("Software Engineer", BAD_JD, inv)
     assert good.score >= 70
     assert bad.score < 40
     assert {"Kubernetes", "Spark"} <= set(bad.gaps)
@@ -78,9 +78,9 @@ def test_fit_rewards_overlap_and_punishes_gaps():
     assert "PyTorch" in good.matched_skills
 
 
-def test_fit_is_deterministic():
-    a = score_job("ML Engineer", GOOD_JD)
-    b = score_job("ML Engineer", GOOD_JD)
+def test_fit_is_deterministic(inv):
+    a = score_job("ML Engineer", GOOD_JD, inv)
+    b = score_job("ML Engineer", GOOD_JD, inv)
     assert a.score == b.score and a.parts == b.parts
 
 

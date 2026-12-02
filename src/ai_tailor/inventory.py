@@ -25,8 +25,10 @@ SKILLS_PATH = _ROOT / "config" / "skills.yaml"
 PROJECTS_PATH = _ROOT / "config" / "projects.yaml"
 EXPERIENCE_PATH = _ROOT / "config" / "experience.yaml"
 
-# Evidence IDs that are not projects: roles on the base resume, or the base resume itself.
-EXPERIENCE_IDS = {"BASE", "HERE", "ONIX", "NEC_AI", "NEC_SWE"}
+# Evidence ID meaning "already claimed on the base resume". Role IDs (one per job on the
+# base resume, e.g. ACME for ACME_01, ACME_02 bullets) are listed in skills.yaml under
+# `experience_roles`.
+BASE_EVIDENCE = "BASE"
 ROW_IDS = ("SKILLS_LANG", "SKILLS_SWE", "SKILLS_AI_ML")
 TRACKS = ("AI_ENGINEERING", "DATA_SCIENCE")
 
@@ -115,6 +117,7 @@ class Inventory:
     certifications: dict[str, str]
     data_science_topics: tuple[str, ...]
     experience_tags: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    experience_roles: tuple[str, ...] = ()
     not_claimed: tuple[str, ...] = ()
     _lookup: dict[str, str] = field(default_factory=dict, repr=False)
 
@@ -230,7 +233,11 @@ def load_inventory(skills_path: Path | str = SKILLS_PATH,
         if t not in certifications:
             errors.append(f"skills.yaml certifications missing track {t}")
 
-    valid_evidence = EXPERIENCE_IDS | set(projects)
+    experience_roles = _as_tuple(sdata.get("experience_roles"))
+    for role in experience_roles:
+        if role in projects:
+            errors.append(f"experience role '{role}' clashes with a project ID")
+    valid_evidence = {BASE_EVIDENCE, *experience_roles, *projects}
     lookup: dict[str, str] = {}
     for sk in skills.values():
         if sk.row not in ROW_IDS:
@@ -263,8 +270,9 @@ def load_inventory(skills_path: Path | str = SKILLS_PATH,
 
     for bid, tags in experience_tags.items():
         role = bid.rsplit("_", 1)[0]
-        if role not in EXPERIENCE_IDS:
-            errors.append(f"experience.yaml: '{bid}' does not start with a known role ({', '.join(sorted(EXPERIENCE_IDS - {'BASE'}))})")
+        if role not in experience_roles:
+            errors.append(f"experience.yaml: '{bid}' should be <ROLE>_<n> with ROLE listed in skills.yaml "
+                          f"experience_roles ({', '.join(experience_roles) or 'none listed'})")
         check_tags(f"experience bullet {bid}", role, tags)
 
     for t in ds_topics:
@@ -318,6 +326,7 @@ def load_inventory(skills_path: Path | str = SKILLS_PATH,
         certifications=certifications,
         data_science_topics=ds_topics,
         experience_tags=experience_tags,
+        experience_roles=experience_roles,
         not_claimed=not_claimed,
         _lookup=lookup,
     )
