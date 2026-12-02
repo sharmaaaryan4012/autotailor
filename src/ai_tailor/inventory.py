@@ -81,6 +81,29 @@ class Project:
         m = re.search(r"<span>([^<|]+)", self.header)
         return m.group(1).strip() if m else self.id
 
+    @property
+    def is_live(self) -> bool:
+        """True when the header links to a live site rather than a GitHub repo."""
+        m = re.search(r'href="([^"]+)"', self.header)
+        return bool(m) and "github.com" not in m.group(1)
+
+    @property
+    def end_ordinal(self) -> int | None:
+        """End month of the project's date range as year*12+month; 'Present' sorts newest.
+        None if the header's date can't be read."""
+        spans = re.findall(r"<span>([^<]*)</span>", self.header)
+        if not spans:
+            return None
+        text = spans[-1].replace("&ndash;", "-").replace("\u2013", "-")
+        if re.search(r"present|current|ongoing", text, re.I):
+            return 10**6
+        found = re.findall(r"([A-Za-z]{3,9})\.?\s+(\d{4})", text)
+        if not found:
+            return None
+        mon, year = found[-1]
+        month = _MONTHS.get(mon[:3].lower())
+        return int(year) * 12 + month if month else None
+
 
 @dataclass
 class Inventory:
@@ -117,6 +140,10 @@ class Inventory:
 
     def suggest_projects(self, text: str) -> list[str]:
         return difflib.get_close_matches(text.upper(), list(self.projects), n=3, cutoff=0.5)
+
+
+_MONTHS = {m: i for i, m in enumerate(
+    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 
 
 def _norm(text: str) -> str:
@@ -258,6 +285,8 @@ def load_inventory(skills_path: Path | str = SKILLS_PATH,
     for p in projects.values():
         if not p.header:
             errors.append(f"project {p.id} has no header")
+        elif p.end_ordinal is None:
+            errors.append(f"project {p.id}: can't read a date like 'Nov 2026' or 'Present' in its header")
         for name in p.skills:
             if name not in skills:
                 errors.append(f"project {p.id} is tagged with unknown skill '{name}'")

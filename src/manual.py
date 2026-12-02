@@ -61,6 +61,7 @@ _HEADER_KEYS = {
     "projects": "projects", "project": "projects",
     "skills": "skills", "keywords": "skills",
     "project count": "project_count", "count": "project_count",
+    "order": "order", "project order": "order",
     "exclude projects": "exclude_projects", "exclude project": "exclude_projects",
     "exclude skills": "exclude_skills", "exclude skill": "exclude_skills",
     "track": "track",
@@ -140,7 +141,7 @@ def parse_input_text(raw_text: str) -> dict:
     """
     raw_text = raw_text.strip()
     data: dict = {
-        "company": None, "title": None, "projects": [], "skills": [], "project_count": None,
+        "company": None, "title": None, "projects": [], "skills": [], "project_count": None, "order": None,
         "exclude_projects": [], "exclude_skills": [],
         "track": None, "url": None, "location": DEFAULT_LOCATION, "jd_text": "",
     }
@@ -211,6 +212,7 @@ def tailor_manual(
     projects: list[str] | None = None,
     skills: list[str] | None = None,
     project_count: int | None = None,
+    order: str | None = None,
     exclude_projects: list[str] | None = None,
     exclude_skills: list[str] | None = None,
     track: str | None = None,
@@ -229,6 +231,7 @@ def tailor_manual(
         track=track,
         title=title,
         project_count=project_count,
+        order=order or "relevance",
         strict=True,
         exclude_projects=exclude_projects,
         exclude_skills=exclude_skills,
@@ -322,6 +325,8 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("-p", "--projects", help="Comma-separated projects to pin (IDs or names), 1 to 3")
     parser.add_argument("-s", "--skills", "-k", "--keywords", dest="skills",
                         help="Comma-separated skills to pin (must be in config/skills.yaml)")
+    parser.add_argument("--order", choices=["relevance", "recent"],
+                        help="Project order: relevance (best match first, default) or recent (newest first)")
     parser.add_argument("--exclude-projects", help="Comma-separated projects to keep off the resume")
     parser.add_argument("--exclude-skills", help="Comma-separated skills to keep off the resume")
     parser.add_argument("--batch", type=Path, metavar="DIR",
@@ -372,6 +377,7 @@ def _run_one(parsed: dict, args: argparse.Namespace, output_path: str | None) ->
         projects=projects,
         skills=skills,
         project_count=args.project_count or parsed["project_count"],
+        order=args.order or parsed["order"],
         exclude_projects=merge(args.exclude_projects, "exclude_projects"),
         exclude_skills=merge(args.exclude_skills, "exclude_skills"),
         track=args.track or parsed["track"],

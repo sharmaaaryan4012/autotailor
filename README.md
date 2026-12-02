@@ -275,6 +275,7 @@ Tailor a resume for any specific job description in seconds:
    Exclude Projects: PacketLens # keep off this resume
    Exclude Skills: R
    Project Count: 2             # 3 = 4+3+2 bullets (default), 2 = 4+4
+   Order: recent                # relevance (best match first, default) or recent (newest first)
    Track: ai                    # ai or ds, only changes certifications; blank = automatic
    ---
    <job description>
@@ -288,7 +289,7 @@ Tailor a resume for any specific job description in seconds:
    ```
 
 What the engine does for each JD:
-- **Projects**: pins first, then the best tag overlap with the JD (rare skills count more than common ones).
+- **Projects**: pins first, then the best tag overlap with the JD (rare skills count more than common ones). Shown best match first; near-ties (within 10%) go to live sites, then newer projects. `Order: recent` shows newest first instead.
 - **Bullets**: each project's first bullet always shows; the other slots go to the bullets whose `bullet_tags` best match the JD. With no JD you get the hand-picked `bullets_2`/`bullets_3`.
 - **Experience**: never trimmed or reworded. Within each role the first bullet stays first and JD-relevant ones move up (tags in `config/experience.yaml`).
 - **Skills**: pins, always-on skills, JD matches, then defaults, within each line's character budget.

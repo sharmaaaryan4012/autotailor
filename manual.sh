@@ -22,6 +22,7 @@ Headers you can put at the top of the input file (all optional), then --- and th
   Exclude Projects: PacketLens           keep off this resume
   Exclude Skills:   R
   Project Count:    2 or 3               3 = 4+3+2 bullets (default, fills the page), 2 = 4+4
+  Order:            relevance or recent  best match first (default) or newest first
   Track:            ai or ds             only changes the certifications line
   URL:              https://...          apply link for Discord
 
@@ -35,7 +36,7 @@ Options
   --no-llm          Never call Gemini (it's only used to guess a blank Company/Role)
   --batch DIR       One PDF + report for every .txt in DIR
   -o PATH           Write the PDF somewhere specific
-  --projects, --skills, --exclude-projects, --exclude-skills, --project-count, --track
+  --projects, --skills, --exclude-projects, --exclude-skills, --project-count, --order, --track
                     Same as the headers, from the command line
 
 Output: data/output/<Company>_<Role>_<date>.pdf plus a .report.txt (picks, gaps, ATS read-back)

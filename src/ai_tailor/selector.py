@@ -184,13 +184,42 @@ def choose_bullets(inv: Inventory, pid: str, n: int, match: JDMatch) -> tuple[li
     return picked, reason
 
 
+# Two project scores count as a near-tie when within this share of the higher one
+# (or within NEAR_TIE_ABS, which also makes "no JD overlap at all" one big tie).
+NEAR_TIE_RATIO = 0.10
+NEAR_TIE_ABS = 0.5
+ORDERS = ("relevance", "recent")
+
+
+def recency_key(inv: Inventory, pid: str) -> tuple:
+    """Live sites first, then the most recent end date, then the priority list."""
+    p = inv.projects[pid]
+    prio = inv.priority.index(pid)
+    return (not p.is_live, -(p.end_ordinal or 0), prio)
+
+
 def _rank(inv: Inventory, scores: dict[str, tuple[float, list[str]]]) -> list[str]:
-    prio = {pid: i for i, pid in enumerate(inv.priority)}
-    return sorted(inv.projects, key=lambda pid: (-scores[pid][0], prio[pid]))
+    """Best JD match first. Near-ties are broken by recency_key instead of raw score,
+    so a live or newer project wins over one that scored a hair higher."""
+    by_score = sorted(inv.projects, key=lambda pid: (-scores[pid][0], inv.priority.index(pid)))
+    out: list[str] = []
+    i = 0
+    while i < len(by_score):
+        lead = scores[by_score[i]][0]
+        band = max(NEAR_TIE_ABS, NEAR_TIE_RATIO * lead)
+        j = i
+        while j < len(by_score) and lead - scores[by_score[j]][0] <= band:
+            j += 1
+        out.extend(sorted(by_score[i:j], key=lambda pid: recency_key(inv, pid)))
+        i = j
+    return out
 
 
 def choose_projects(inv: Inventory, match: JDMatch, pins: list[str],
-                    count: int | None = None, exclude: list[str] | None = None) -> list[ProjectChoice]:
+                    count: int | None = None, exclude: list[str] | None = None,
+                    order: str = "relevance") -> list[ProjectChoice]:
+    if order not in ORDERS:
+        raise SelectionError(f"Order must be one of {', '.join(ORDERS)}, got '{order}'")
     exclude = list(exclude or [])
     clash = [p for p in pins if p in exclude]
     if clash:
@@ -223,10 +252,14 @@ def choose_projects(inv: Inventory, match: JDMatch, pins: list[str],
         elif sc > 0:
             reason = "best JD match"
         else:
-            reason = "default priority (no JD overlap)"
+            reason = "no JD overlap (live/newest first)"
         idx, b_reason = choose_bullets(inv, pid, n_bullets, match)
         out.append(ProjectChoice(id=pid, bullets=n_bullets, score=sc, reason=reason, matched=matched,
                                  bullet_indices=idx, bullet_reason=b_reason))
+    if order == "recent":
+        # Same projects and bullet counts (the best match keeps the most bullets);
+        # only the display order changes to newest first.
+        out.sort(key=lambda c: (-(inv.projects[c.id].end_ordinal or 0), inv.priority.index(c.id)))
     return out
 
 
@@ -331,6 +364,7 @@ def plan_resume(
     title: str | None = None,
     project_count: int | None = None,
     strict: bool = True,
+    order: str = "relevance",
     exclude_projects: list[str] | None = None,
     exclude_skills: list[str] | None = None,
 ) -> ResumePlan:
@@ -342,7 +376,8 @@ def plan_resume(
     ex_projects = resolve_project_pins(inv, exclude_projects, strict=strict, notes=notes, limit=None)
     ex_skills = resolve_skill_pins(inv, exclude_skills, strict=strict, notes=notes)
 
-    chosen_projects = choose_projects(inv, match, projects, project_count, exclude=ex_projects)
+    chosen_projects = choose_projects(inv, match, projects, project_count, exclude=ex_projects,
+                                      order=(order or "relevance").strip().lower())
     rows, dropped = choose_skills(inv, match, skills, strict_pins=strict, exclude=ex_skills)
     resolved_track, track_reason = choose_track(inv, match, track, title)
     scores = {pid: s for pid, (s, _) in score_projects(inv, match).items()}

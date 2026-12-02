@@ -94,10 +94,34 @@ def test_skill_mention_is_not_mistaken_for_heading(matcher):
 # ── selection ────────────────────────────────────────────────────────────────
 
 def test_no_jd_gives_the_default_resume(inv):
+    from src.ai_tailor.selector import recency_key
     plan = plan_resume(inv, "")
     for rid, row in inv.rows.items():
         assert [c.name for c in plan.skills[rid]] == list(row.default)
-    assert [c.id for c in plan.projects] == inv.priority[:3]
+    expected = sorted(inv.projects, key=lambda pid: recency_key(inv, pid))[:3]
+    assert [c.id for c in plan.projects] == expected
+    assert all(inv.projects[c.id].is_live for c in plan.projects)
+
+
+def test_near_tie_prefers_live_then_newer(inv):
+    from src.ai_tailor.selector import _rank
+    scores = {pid: (0.0, []) for pid in inv.projects}
+    scores["PACKETLENS"] = (10.0, [])     # GitHub link
+    scores["QROUTE"] = (9.5, [])          # live site, within 10%
+    scores["NETRESCUE"] = (5.0, [])
+    ranked = _rank(inv, scores)
+    assert ranked[:3] == ["QROUTE", "PACKETLENS", "NETRESCUE"]
+    scores["QROUTE"] = (8.0, [])          # clear gap: score wins
+    assert _rank(inv, scores)[:2] == ["PACKETLENS", "QROUTE"]
+
+
+def test_order_recent_keeps_picks_and_bullets(inv):
+    rel = plan_resume(inv, "", project_pins=["QROUTE", "NETRESCUE", "DEX"])
+    rec = plan_resume(inv, "", project_pins=["QROUTE", "NETRESCUE", "DEX"], order="recent")
+    assert {(c.id, c.bullets) for c in rel.projects} == {(c.id, c.bullets) for c in rec.projects}
+    assert [c.id for c in rec.projects] == ["DEX", "QROUTE", "NETRESCUE"]
+    with pytest.raises(SelectionError, match="Order"):
+        plan_resume(inv, "", order="alphabetical")
 
 
 def test_selection_is_deterministic(inv):

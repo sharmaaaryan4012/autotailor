@@ -1,5 +1,6 @@
-# priority: tie-break order when two projects score the same, and the default
-# picks when a job description matches nothing. Projects not listed follow in file order.
+# Project order: best JD match first. Near-ties (within 10%, including "the JD matches
+# nothing") go to live sites first, then the newest end date in the header ("Present"
+# counts newest). `priority` is the last tie-break. Projects not listed follow in file order.
 priority: [TOUDM, SKYRIPPLE, PLANSIGHT, QROUTE, DEX, BLENDR, NETRESCUE, PACKETLENS, INDIAUNPACKED]
 
 projects:
