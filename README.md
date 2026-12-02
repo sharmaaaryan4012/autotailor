@@ -245,7 +245,15 @@ Regex filters in [`src/filtering/eligibility.py`](src/filtering/eligibility.py) 
 ## Usage Modes
 
 ### Mode A: Automated Multi-Source Pipeline
-Runs the complete 5-stage loop across all enabled feeds:
+Runs the complete 5-stage loop across all enabled feeds. The easiest way is `run.sh` (`./run.sh help` for the menu):
+
+```bash
+./run.sh status            # schedule + last run summary
+./run.sh live --dry-run    # see what a run would pick up, no side effects
+./run.sh live              # real run, printed to the terminal and data/cron.log
+```
+
+Or call the module directly:
 
 ```bash
 # Process up to 25 eligible listings

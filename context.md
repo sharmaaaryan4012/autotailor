@@ -1,41 +1,87 @@
-# AI Developer Context: AutoTailor
+# Agent Context: AutoTailor
 
-This document provides architectural context and strict design constraints for AI coding agents (Cursor, Copilot, Gemini, etc.) interacting with this codebase. Read this before suggesting architectural changes or refactors.
+Read this whole file before running, debugging or changing anything in this repo. It is written for coding agents (Antigravity, Claude Code, Cursor, Copilot) helping the owner run and fix AutoTailor.
 
-## System Objective
-AutoTailor is a headless, zero-touch job watcher and resume tailoring pipeline. It scrapes job boards, filters roles via regex, extracts missing technical keywords using an LLM, deterministically injects those keywords into a master resume, and renders a pixel-perfect ATS-friendly PDF.
+## What AutoTailor does
+Two jobs, sharing one resume engine:
+1. **Watcher (automated):** twice a day it pulls new-grad listings from job feeds, filters them, tailors a one-page resume for each good one and posts the PDF to Discord. Entry: `./run.sh` -> `src/main.py`.
+2. **Manual tailoring:** the owner pastes a job description into `manual_input.txt` and gets a tailored PDF plus a report. Entry: `./manual.sh` -> `src/manual.py`.
 
-## Core Architecture & Stack
-- **Scraping:** Headless Chromium via `playwright`.
-- **Filtering:** Pure Python regex and string matching (`src/filtering/eligibility.py`). Bans business/analyst roles, senior roles, and clearance-required roles.
-- **Inference (job-search pipeline only):** `google-genai` SDK. Structured Pydantic output (`ResumePatch`) classifies the role and scores fit. Its keyword and project suggestions are treated as untrusted and filtered through the inventory.
-- **Resume engine (Deterministic, no LLM):** `src/ai_tailor/`
-  - `inventory.py` loads and cross-validates `config/skills.yaml` (the only allowed skills, each with evidence) and `config/projects.yaml` (fixed bullets + skill/topic tags).
-  - `jd_matcher.py` finds inventory skills/topics in the JD with word-boundary regex, weighted by JD section.
-  - `selector.py` picks projects (pins first, then IDF-weighted tag overlap, then `priority`), skills per line (pins, always, JD matches, defaults, within a character budget) and track.
-  - `builder.py` replaces the `<!-- ID: SKILLS_* -->`, `SKILLS_CERT` and `PROJECTS_START` slots, then audits the result.
-  - `patch_applier.apply_patch()` is the automated pipeline's entry point into the same engine.
-- **Manual runs:** `src/manual.py` / `manual.sh`, with `Projects:` / `Skills:` pins, `Exclude Projects:` / `Exclude Skills:`, `--dry-run`, `--list`, `--batch DIR`, and a `.report.txt` next to every PDF (picks, gaps, ATS read-back via `src/renderer/ats_check.py`).
-- **Bullet choice:** project bullets are picked per JD from `bullets_4` using `bullet_tags` (first bullet always kept); experience bullets in the base resume are only reordered, using `config/experience.yaml`.
-- **Rendering:** Jinja2 interpolates `config/candidate_profile.yaml` into `templates/resume_template.html`. Playwright renders the HTML to PDF. `pypdf` enforces a strict 1-page limit.
-- **Automation:** macOS `launchd` / `cron` scheduling with Discord webhook delivery.
+The resume content is decided **deterministically, without an LLM**. Gemini is only used by the watcher to classify roles and score fit (this is planned to be replaced by rules), and by manual runs to guess a blank Company/Role for the file name.
 
-## Strict Design Constraints (DO NOT VIOLATE)
+## How to run it
 
-### 1. Zero LLM Bullet Hallucination
-**Rule:** The LLM is NEVER allowed to rewrite, rephrase, or generate project/experience bullet points, and NEVER decides what skills appear. 
-**Rationale:** LLMs hallucinate experience to match job descriptions, destroying candidate integrity. Skills come only from `config/skills.yaml`; bullets only from `config/projects.yaml` and the base resume. Do not add code paths that put text on the resume from any other source, and keep `builder.audit()` passing.
+| Task | Command |
+| :--- | :--- |
+| Help menus | `./run.sh help`, `./manual.sh help` |
+| Is the schedule loaded? What did the last run do? | `./run.sh status` |
+| Watch the log | `./run.sh logs` |
+| Test the watcher without side effects | `./run.sh live --dry-run` (no Gemini, PDFs, Discord or state save) |
+| Real watcher run, visible in the terminal | `./run.sh live` |
+| One feed only | `./run.sh live --source simplify` |
+| Tailor for one JD | put headers + JD in `manual_input.txt`, then `./manual.sh` |
+| See picks without making a PDF | `./manual.sh --dry-run` |
+| Valid project IDs and skills | `./manual.sh list` |
+| A folder of JDs | `./manual.sh --batch jobs/ --no-discord` |
+| Tests | `.venv/bin/python -m pytest -q` |
 
-### 2. Raw HTML/CSS for PDF Rendering
-**Rule:** Do not attempt to revert the resume templates to pure Markdown.
-**Rationale:** Standard Markdown parsers flatten columns and destroy the visual hierarchy required for a single-page ATS format (e.g., right-aligned dates opposite left-aligned companies). The templates MUST use raw HTML (`<div class="row">`, `<ul>`) and CSS Flexbox to guarantee layout retention when Playwright prints to PDF.
+Always use `.venv/bin/python` (the scripts do this automatically).
 
-### 3. Strict 1-Page PDF Limit
-**Rule:** The system must reject any PDF that exceeds 1 page.
-**Rationale:** Resumes for new-grad and junior roles must strictly be one page. The pipeline will automatically discard any generated PDF where `pypdf` detects > 1 page.
+## Schedule
+- launchd agent `~/Library/LaunchAgents/com.aaryan.autotailor.plist`, label `com.aaryan.autotailor`.
+- Runs `/Users/aaryan/recruiting/run.sh` (a symlink to this repo) every day at **10:00 and 22:00**.
+- `run.sh` passes `--limit 75 --max-delivered 7`, so at most **7 resumes per run, 14 per day**.
+- Reload after editing the plist:
+  `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.aaryan.autotailor.plist; launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.aaryan.autotailor.plist`
+- Logs: `data/cron.log` (each run), `data/pipeline.log`, launchd's own output in `/tmp/autotailor_launchd.{log,err}`.
 
-## How to Customize (For the End User)
-1. **Profile:** Duplicate `config/candidate_profile.example.yaml` to `config/candidate_profile.yaml` and fill in your details.
-2. **Templates:** Duplicate `data/base_resumes/template_*.md` to `base_*.md` and update the bullets with your actual experience, preserving the `<!-- ID: SKILLS_* -->` tags.
-3. **Sources:** Configure job board feeds and search parameters in `config/job_search.yaml`.
-4. **Skills and projects:** Edit `config/skills.yaml` (with evidence) and `config/projects.yaml` (bullets + tags). Run `pytest` afterwards; the loader validates both files.
+## Watcher flow (`src/main.py`)
+1. `src/scraper/adapters.py` fetches listings from feeds enabled in `config/job_search.yaml` (Simplify, SpeedyApply, Zapply, SmartRecruiters, Raydar), interleaved and de-duplicated.
+2. Skips: excluded companies, non-US locations, listings already in `data/watch_state.json`, flagged listings, non-technical titles.
+3. Fetches the full JD (Playwright or the ATS API).
+4. `src/filtering/eligibility.py` hard-rejects on regex: clearance, citizenship, no sponsorship, 3+ years, PhD-only, senior/research titles.
+5. `src/ai_tailor/gemini_client.py` classifies the track and fit score; below `MIN_FIT_SCORE` (default 55) or IRRELEVANT is skipped.
+6. `src/ai_tailor/patch_applier.apply_patch()` builds the resume through the resume engine (Gemini's keywords and projects are filtered through the inventory).
+7. Renders the PDF, posts to Discord, then marks the listing seen. A listing is only marked seen after Discord accepts it, so failures retry next run.
+
+## Resume engine (`src/ai_tailor/`, deterministic)
+- `inventory.py`: loads and cross-validates `config/skills.yaml` (the only skills that may appear, each with `evidence`), `config/projects.yaml` (fixed bullets + `skills`/`topics`/`bullet_tags`) and `config/experience.yaml` (tags for experience bullets).
+- `jd_matcher.py`: finds inventory skills/topics in the JD with word-boundary regex, weighted by JD section (requirements 2.0, responsibilities 1.5, other/preferred 1.0, About Us/benefits ignored). Also lists unclaimed tools (`not_claimed`) as gaps.
+- `selector.py`: projects = pins, then IDF-weighted tag overlap, then `priority`; 2 projects (4+4 bullets) or 3 (3+2+2). Within a project the first bullet always shows and other slots go to the best-matching bullets. Skills per line = pins, always-on, JD matches, defaults, within `max_chars`.
+- `builder.py`: fills the `<!-- ID: SKILLS_* -->`, `SKILLS_CERT` and `PROJECTS_START` slots of the base resume, reorders experience bullets within each role (never removes or rewords), then `audit()` re-checks everything came from the config files.
+- `src/renderer/pdf_generator.py`: Playwright prints A4; rejects >1 page and any line that runs past the right margin. `src/renderer/ats_check.py` reads the PDF back to confirm skills, project names and links survived.
+
+Base resume: `data/base_resumes/base_master.md` (personal, gitignored), falling back to `template_master.md`. Profile: `config/candidate_profile.yaml` (gitignored).
+
+## Strict rules (DO NOT VIOLATE)
+1. **No invented resume content.** An LLM must never write, rephrase or choose bullet text or skills. Skills come only from `config/skills.yaml`; bullets only from `config/projects.yaml` and the base resume. Keep `builder.audit()` passing.
+2. **Facts come from the write-ups.** Project facts and numbers must be backed by the dossiers in `~/Desktop/Projects/project-docs`. Do not add a skill to `skills.yaml` without real `evidence`, and do not change a bullet's numbers without a source there.
+3. **Raw HTML/CSS rendering.** Do not convert templates to Markdown.
+4. **One page.** Never relax the 1-page or right-margin checks to make a resume "fit"; shorten or swap content instead.
+5. **Bullet length.** Project bullets are about 106-115 characters so each fits on one line. `bullets_2` must be a subset of `bullets_3`, and `bullets_3` of `bullets_4`.
+6. **Git.** Commits are authored as `Aaryan Sharma <87175338+sharmaaaryan4012@users.noreply.github.com>`, with plain messages and no AI attribution. Ask the owner before pushing.
+7. **Never commit secrets or personal files:** `.env`, `config/candidate_profile.yaml`, `data/base_resumes/base_*.md`, `manual_input.txt`, `data/output/`, `data/watch_state.json`.
+
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+| :--- | :--- | :--- |
+| `./run.sh status` says NOT LOADED | launchd agent unloaded (reboot, edit) | Run the bootstrap command under Schedule |
+| Runs deliver 0, log says `Seen/skipped` equals `Scraped` | Every feed listing was already processed | Normal when feeds are quiet. Don't delete `watch_state.json` to force re-sends (it would re-post old jobs) |
+| `Executable doesn't exist` / Playwright errors | Chromium missing in the venv | `.venv/bin/python -m playwright install chromium` |
+| `GEMINI_API_KEY is not set` or 429/quota errors | `.env` missing key, or free-tier limit hit | Check `.env`; quota resets daily. Manual runs work with `--no-llm` |
+| `Resume inventory is inconsistent: ...` | A typo or bad tag in `skills.yaml` / `projects.yaml` / `experience.yaml` | The message names the exact entry; fix it and run `pytest` |
+| `'X' is not in config/skills.yaml` | A pinned skill isn't in the inventory | Only add it to `skills.yaml` if the owner really has it, with evidence |
+| `PDF rendering failed or went over 1 page` / `Lines run past the right margin` | Content too long (usually a new bullet or skill) | Shorten the bullet in `projects.yaml` or lower that line's `max_chars`; do not loosen the check |
+| `ATS read-back: PROBLEMS` in a report | Text or a link didn't survive the PDF | Check the named item in the PDF; usually an unusual character in a bullet |
+| `Built resume failed the audit` | Base resume slot missing or edited | Make sure `base_master.md` still has all `<!-- ID: ... -->` slots |
+| Discord didn't get anything | `DISCORD_WEBHOOK_URL` missing/invalid | Check `.env`; the PDF is still in `data/output/` |
+| A run seems stuck | A JD page didn't load | Sockets time out after 45 s; check `data/cron.log` for the last listing |
+
+When debugging, start with `./run.sh status`, then `./run.sh live --dry-run`, then read `data/cron.log`. Run `pytest` after any change to config or code.
+
+## Key files
+- `run.sh`, `manual.sh`: entry points with `help` menus.
+- `config/job_search.yaml`: feeds, max age, title/eligibility patterns, excluded companies.
+- `config/skills.yaml`, `config/projects.yaml`, `config/experience.yaml`: resume content and tags.
+- `docs/automation.md`: launchd setup. `docs/decisions.md`: architecture decisions (ADR-005 covers the resume engine).
