@@ -87,16 +87,16 @@ projects:
     header: <div class="row bold"><span>QRoute | <a href="https://qroute.saaryan.com">qroute.saaryan.com</a></span><span>Nov 2026</span></div>
     bullets_4:
     - Built a from-scratch Python quantum compiler targeting Superconducting, Trapped-Ion, and Neutral-Atom 16q chips
-    - Engineered a SABRE-style lookahead SWAP router in NetworkX, cutting 5q QFT SWAPs by 60%-86% across sparse grids
+    - Engineered a SABRE lookahead router in NetworkX, cutting 5q QFT SWAPs by 60%-86% across sparse grids
     - Implemented NumPy Euler gate decompositions and peephole passes, verified via 49 exact unitary equivalence tests
     - Developed a parallel DAG noise estimator and Next.js SVG dashboard modeling T2 decoherence and ESP in real time
     bullets_3:
     - Built a from-scratch Python quantum compiler targeting Superconducting, Trapped-Ion, and Neutral-Atom 16q chips
-    - Engineered a SABRE-style lookahead SWAP router in NetworkX, cutting 5q QFT SWAPs by 60%-86% across sparse grids
+    - Engineered a SABRE lookahead router in NetworkX, cutting 5q QFT SWAPs by 60%-86% across sparse grids
     - Implemented NumPy Euler gate decompositions and peephole passes, verified via 49 exact unitary equivalence tests
     bullets_2:
     - Built a from-scratch Python quantum compiler targeting Superconducting, Trapped-Ion, and Neutral-Atom 16q chips
-    - Engineered a SABRE-style lookahead SWAP router in NetworkX, cutting 5q QFT SWAPs by 60%-86% across sparse grids
+    - Engineered a SABRE lookahead router in NetworkX, cutting 5q QFT SWAPs by 60%-86% across sparse grids
   INDIAUNPACKED:
     header: <div class="row bold"><span>India Unpacked | <a href="https://indiaunpacked.saaryan.com">indiaunpacked.saaryan.com</a></span><span>Nov 2026 &ndash; Dec 2026</span></div>
     bullets_4:
