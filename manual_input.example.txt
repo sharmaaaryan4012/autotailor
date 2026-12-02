@@ -2,7 +2,7 @@
 # AutoTailor Manual Input
 #
 # 1. Fill in any headers you want. All are optional.
-#      Projects: 1 to 3 project IDs or names to force onto the resume, e.g. QROUTE, Dex
+#      Projects: 1 to 3 project IDs or names to force onto the resume, e.g. Sightline, LEDGERFLOW
 #                (the rest are picked from the JD). Run ./manual.sh --list for IDs.
 #      Skills:   skills to put first on their Skills line, e.g. Swift, Go
 #                (must exist in config/skills.yaml, or the run stops)

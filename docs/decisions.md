@@ -219,3 +219,15 @@ All patterns are case-insensitive and applied to the full job description text.
 
 **Consequences:** More and fresher listings, deterministic and explainable picks, no API quota dependency. The company list needs occasional upkeep when a company changes ATS.
 
+---
+
+## ADR-007: Config-Driven Code, Sample Candidate, and a Config Check
+
+**Date:** 2026-12-02
+
+**Context:** The engine is meant to be reusable, but some personal details lived in code (experience role IDs, the Gemini prompt's candidate description, the launchd label, a default excluded company) and the tests asserted on one person's projects.
+
+**Decision:** Everything personal moves to config: `experience_roles` in `skills.yaml`, `llm_candidate_summary` in `candidate_profile.yaml`, the `eligibility` switches and `excluded_companies` in `job_search.yaml`, and a label derived from the macOS username in `run.sh`. A fictional sample candidate lives in `tests/fixtures/`; engine tests run on it, while `tests/test_config.py` and `./manual.sh check` validate whoever's real config is installed. Unused keys were removed from `job_search.yaml`.
+
+**Consequences:** The same code runs for anyone; the public showcase is this code plus the sample candidate. Personal content stays in config and gitignored files.
+

@@ -25,13 +25,41 @@ import yaml
 logger = logging.getLogger(__name__)
 
 _JOB_SEARCH_CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "job_search.yaml"
-_DEFAULT_EXCLUDED_COMPANIES: tuple[str, ...] = ("tiktok",)
+_DEFAULT_EXCLUDED_COMPANIES: tuple[str, ...] = ()
+
+
+def _load_eligibility_settings() -> dict:
+    """`eligibility:` block of config/job_search.yaml. Defaults suit a candidate who needs
+    visa sponsorship and can't hold a security clearance."""
+    settings = {"needs_visa_sponsorship": True, "reject_clearance_roles": True}
+    try:
+        if _JOB_SEARCH_CONFIG_PATH.exists():
+            cfg = yaml.safe_load(_JOB_SEARCH_CONFIG_PATH.read_text(encoding="utf-8")) or {}
+            for key, val in (cfg.get("eligibility") or {}).items():
+                if key in settings:
+                    settings[key] = bool(val)
+    except Exception as exc:
+        logger.warning("Failed to read eligibility settings: %s", exc)
+    return settings
+
+
+SETTINGS = _load_eligibility_settings()
+_SPONSORSHIP_LABELS = {"us_citizenship", "green_card_only", "no_sponsorship"}
+_CLEARANCE_LABELS = {"clearance"}
+
+
+def _rule_enabled(label: str) -> bool:
+    if label in _SPONSORSHIP_LABELS and not SETTINGS["needs_visa_sponsorship"]:
+        return False
+    if label in _CLEARANCE_LABELS and not SETTINGS["reject_clearance_roles"]:
+        return False
+    return True
 
 
 def _load_excluded_companies() -> list[str]:
     """
     Load excluded company names from config/job_search.yaml, always preserving
-    the built-in defaults (e.g., 'tiktok') even if config is absent/incomplete.
+    any built-in defaults even if config is absent/incomplete.
     """
     merged: list[str] = list(_DEFAULT_EXCLUDED_COMPANIES)
     try:
@@ -460,6 +488,8 @@ def explain_eligibility(job_text: str, title: str = "") -> dict:
     # ── Step 1: Absolute Clearance & Citizenship Gate ─────────────────────
     # Cannot be bypassed by F-1/OPT fast-pass under any circumstances
     for pattern, label, reason in _ABSOLUTE_HARD_REJECT_PATTERNS:
+        if not _rule_enabled(label):
+            continue
         m = pattern.search(job_text)
         if m:
             logger.info(
@@ -481,6 +511,8 @@ def explain_eligibility(job_text: str, title: str = "") -> dict:
 
     # ── Step 3: Conditional Hard-Reject Gate (Visa/PhD/Experience) ──────────
     for pattern, label, reason in _CONDITIONAL_HARD_REJECT_PATTERNS:
+        if not _rule_enabled(label):
+            continue
         m = pattern.search(job_text)
         if m:
             logger.info(

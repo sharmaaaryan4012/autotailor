@@ -70,6 +70,7 @@ Base resume: `data/base_resumes/base_master.md` (personal, gitignored), falling 
 | Runs send fewer than 7 | Not enough new listings scored at or above the cutoff | `./run.sh report` shows the shortlist and why others were rejected. Options: add companies to `config/companies.yaml`, raise `max_age_days`, or lower `--min-fit`. Don't delete `watch_state.json` (it would re-post old jobs) |
 | `Company boards that failed to load: ...` | A company changed ATS or board ID | Check its careers page and fix or remove the entry in `config/companies.yaml` |
 | Daily budget is 0 | 14 already sent today | Expected; it resets at local midnight |
+| Roles rejected for sponsorship/clearance you don't care about | Eligibility switches | `eligibility:` block in `config/job_search.yaml` |
 | `Executable doesn't exist` / Playwright errors | Chromium missing in the venv | `.venv/bin/python -m playwright install chromium` |
 | `GEMINI_API_KEY is not set` or 429/quota errors | `.env` missing key, or free-tier limit hit | Check `.env`; quota resets daily. Manual runs work with `--no-llm` |
 | `Resume inventory is inconsistent: ...` | A typo or bad tag in `skills.yaml` / `projects.yaml` / `experience.yaml` | The message names the exact entry; fix it and run `pytest` |

@@ -216,7 +216,7 @@ def test_parse_manual_headers():
     text = "\n".join([
         "Company: Acme",
         "Role: ML Engineer",
-        "Projects: QROUTE, India Unpacked",
+        "Projects: NETPROBE, Pocket Coach",
         "Skills: Swift; Go",
         "Project Count: 2",
         "Track: ai",
@@ -225,7 +225,7 @@ def test_parse_manual_headers():
     ])
     d = parse_input_text(text)
     assert d["company"] == "Acme" and d["title"] == "ML Engineer"
-    assert d["projects"] == ["QROUTE", "India Unpacked"]
+    assert d["projects"] == ["NETPROBE", "Pocket Coach"]
     assert d["skills"] == ["Swift", "Go"]
     assert d["project_count"] == 2
     assert d["jd_text"] == "We need PyTorch."

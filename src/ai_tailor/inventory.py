@@ -134,7 +134,7 @@ class Inventory:
         return list(dict.fromkeys(pool[h] for h in hits))
 
     def resolve_project(self, text: str) -> Project | None:
-        """Map a project ID or display name ('India Unpacked', 'qroute') to its entry."""
+        """Map a project ID or display name ('Pocket Coach', 'netprobe') to its entry."""
         key = re.sub(r"[^a-z0-9]", "", text.lower())
         for p in self.projects.values():
             if key in (p.id.lower(), re.sub(r"[^a-z0-9]", "", p.display_name.lower())):

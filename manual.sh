@@ -17,7 +17,7 @@ Usage: ./manual.sh [input_file] [options]
 Headers you can put at the top of the input file (all optional), then --- and the JD:
   Company:          Acme                 (used for the file name and Discord)
   Role:             ML Engineer
-  Projects:         QROUTE, Dex          1 to 3 projects to force onto the resume
+  Projects:         Sightline, LEDGERFLOW  1 to 3 projects (IDs or names) to force onto the resume
   Skills:           Swift, Go            skills to put first (must be in config/skills.yaml)
   Exclude Projects: PacketLens           keep off this resume
   Exclude Skills:   R
@@ -46,7 +46,7 @@ Output: data/output/<Company>_<Role>_<date>.pdf plus a .report.txt (picks, gaps,
 Examples
   ./manual.sh --dry-run
   ./manual.sh --no-discord
-  ./manual.sh jobs/acme.txt --projects toudm,qroute
+  ./manual.sh jobs/acme.txt --projects sightline,ledgerflow
   ./manual.sh --batch jobs/ --no-discord
 HELP
 }

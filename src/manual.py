@@ -7,7 +7,7 @@ The resume is built deterministically (no LLM):
   config/skills.yaml + config/projects.yaml  ->  jd_matcher  ->  selector  ->  builder  ->  PDF
 
 You can pin exactly what you want:
-  Projects: QROUTE, Dex            (1 to 3 projects, IDs or names; the rest are auto-picked)
+  Projects: Sightline, LEDGERFLOW  (1 to 3 projects, IDs or names; the rest are auto-picked)
   Skills:   Swift, PyTorch, Go     (must be in config/skills.yaml; pinned skills go first)
   Exclude Projects / Exclude Skills: keep these off this resume
 
@@ -20,7 +20,7 @@ Examples:
   ./manual.sh --dry-run                          # show picks and reasons, no PDF
   python -m src.manual --list                    # valid project IDs and skills
   python -m src.manual --batch jobs/ --no-discord  # one PDF + report per .txt in jobs/
-  python -m src.manual -c Anthropic -t "Software Engineer" --jd-file jd.txt --projects toudm,qroute
+  python -m src.manual -c Anthropic -t "Software Engineer" --jd-file jd.txt --projects sightline,ledgerflow
 """
 
 from __future__ import annotations
