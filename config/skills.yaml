@@ -58,7 +58,7 @@ skills:
     evidence: [BASE, INDIAUNPACKED]
   TypeScript:
     row: SKILLS_LANG
-    evidence: [QROUTE, INDIAUNPACKED, SKYRIPPLE]
+    evidence: [QROUTE, INDIAUNPACKED, SKYRIPPLE, STOWLINE]
   SQL:
     row: SKILLS_LANG
     evidence: [BASE, TOUDM, SKYRIPPLE]
@@ -85,7 +85,7 @@ skills:
   REST APIs:
     row: SKILLS_SWE
     aliases: [REST, RESTful, REST API, RESTful APIs, RESTful API]
-    evidence: [BASE, NEC_SWE, TOUDM, QROUTE]
+    evidence: [BASE, NEC_SWE, TOUDM, QROUTE, STOWLINE]
   Docker:
     row: SKILLS_SWE
     aliases: [containers, containerization, docker-compose, docker compose]
@@ -147,20 +147,20 @@ skills:
   Next.js:
     row: SKILLS_SWE
     aliases: [NextJS, Next js]
-    evidence: [QROUTE, BLENDR, SKYRIPPLE, TOUDM]
+    evidence: [QROUTE, BLENDR, SKYRIPPLE, TOUDM, STOWLINE]
   React:
     row: SKILLS_SWE
     case_sensitive: true
     aliases: [React.js, ReactJS]
-    evidence: [QROUTE, BLENDR, SKYRIPPLE, TOUDM]
+    evidence: [QROUTE, BLENDR, SKYRIPPLE, TOUDM, STOWLINE]
   Tailwind CSS:
     row: SKILLS_SWE
     aliases: [Tailwind, TailwindCSS]
-    evidence: [QROUTE, BLENDR, SKYRIPPLE]
+    evidence: [QROUTE, BLENDR, SKYRIPPLE, STOWLINE]
   Three.js:
     row: SKILLS_SWE
     aliases: [ThreeJS, WebGL]
-    evidence: [INDIAUNPACKED]
+    evidence: [INDIAUNPACKED, STOWLINE]
   Astro:
     row: SKILLS_SWE
     case_sensitive: true
