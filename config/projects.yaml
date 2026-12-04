@@ -205,12 +205,12 @@ projects:
     bullets_4:
     - Built a route-aware trailer load planner in Next.js and TypeScript, routing stops via VROOM and HGV directions
     - Wrote a wall-building 3D packer loading a 53 ft van LIFO by stop, with 75% support, braced stacks and CoG balance
-    - Added 2-truck VROOM dispatch with cube and weight capacities, cutting boxes left behind from 179 to 13 in 32 days
-    - Synced a Three.js trailer with airbags and load bars, SVG floor and MapLibre routes, covered by 28 Vitest tests
+    - Added 2-truck VROOM dispatch with cube and kg capacities, loading all 8,882 boxes of 32 days on 44 trucks, not 48
+    - Synced a Three.js trailer with airbags and load bars, SVG floor and MapLibre routes, covered by 32 Vitest tests
     bullets_3:
     - Built a route-aware trailer load planner in Next.js and TypeScript, routing stops via VROOM and HGV directions
     - Wrote a wall-building 3D packer loading a 53 ft van LIFO by stop, with 75% support, braced stacks and CoG balance
-    - Added 2-truck VROOM dispatch with cube and weight capacities, cutting boxes left behind from 179 to 13 in 32 days
+    - Added 2-truck VROOM dispatch with cube and kg capacities, loading all 8,882 boxes of 32 days on 44 trucks, not 48
     bullets_2:
     - Built a route-aware trailer load planner in Next.js and TypeScript, routing stops via VROOM and HGV directions
     - Wrote a wall-building 3D packer loading a 53 ft van LIFO by stop, with 75% support, braced stacks and CoG balance
