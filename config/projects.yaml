@@ -194,23 +194,23 @@ projects:
     - Built a playlist-to-DJ-set engine in FastAPI and Next.js, performing bar-locked DJ routines on Demucs audio stems
     - Trained gradient-boosted cue rankers that put a DJ's real exit in the top 3 36% of the time vs 12% at random
   STOWLINE:
-    header: <div class="row bold"><span>Stowline | <a href="https://github.com/sharmaaaryan4012/stowline">github.com/sharmaaaryan4012/stowline</a></span><span>May 2026 &ndash; Jun 2026</span></div>
+    header: <div class="row bold"><span>Stowline | <a href="https://stowline.saaryan.com">stowline.saaryan.com</a></span><span>May 2026 &ndash; Jun 2026</span></div>
     skills: [TypeScript, Next.js, React, Three.js, Tailwind CSS, REST APIs]
     topics: [algorithms, frontend, data_visualization, testing]
     bullet_tags:  # skills/topics per bullets_4 entry, same order; picks which bullets show
     - [TypeScript, Next.js, REST APIs, algorithms]
     - [algorithms]
-    - [Three.js, React, frontend, data_visualization]
-    - [testing, algorithms]
+    - [REST APIs, algorithms]
+    - [Three.js, React, frontend, data_visualization, testing]
     bullets_4:
     - Built a route-aware trailer load planner in Next.js and TypeScript, routing stops via VROOM and HGV directions
-    - Wrote an extreme-point 3D packer loading a 53 ft van LIFO by stop, with 75% support, crush limits and CoG balance
-    - Synced a Three.js trailer, SVG warehouse floor and MapLibre route map to one seeded, replayable load sequence
-    - Cached routes by stop-set hash with a labelled 2-opt fallback, and covered the packing rules with 17 Vitest tests
+    - Wrote a wall-building 3D packer loading a 53 ft van LIFO by stop, with 75% support, braced stacks and CoG balance
+    - Added 2-truck VROOM dispatch with cube and weight capacities, cutting boxes left behind from 179 to 13 in 32 days
+    - Synced a Three.js trailer with airbags and load bars, SVG floor and MapLibre routes, covered by 28 Vitest tests
     bullets_3:
     - Built a route-aware trailer load planner in Next.js and TypeScript, routing stops via VROOM and HGV directions
-    - Wrote an extreme-point 3D packer loading a 53 ft van LIFO by stop, with 75% support, crush limits and CoG balance
-    - Synced a Three.js trailer, SVG warehouse floor and MapLibre route map to one seeded, replayable load sequence
+    - Wrote a wall-building 3D packer loading a 53 ft van LIFO by stop, with 75% support, braced stacks and CoG balance
+    - Added 2-truck VROOM dispatch with cube and weight capacities, cutting boxes left behind from 179 to 13 in 32 days
     bullets_2:
     - Built a route-aware trailer load planner in Next.js and TypeScript, routing stops via VROOM and HGV directions
-    - Wrote an extreme-point 3D packer loading a 53 ft van LIFO by stop, with 75% support, crush limits and CoG balance
+    - Wrote a wall-building 3D packer loading a 53 ft van LIFO by stop, with 75% support, braced stacks and CoG balance
