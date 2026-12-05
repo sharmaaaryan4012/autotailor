@@ -204,13 +204,13 @@ projects:
     - [Three.js, React, frontend, data_visualization, testing]
     bullets_4:
     - Built a route-aware trailer load planner in Next.js and TypeScript, routing stops via VROOM and HGV directions
-    - Wrote a wall-building 3D packer loading a 53 ft van LIFO by stop, with 75% support, braced stacks and CoG balance
-    - Added 2-truck VROOM dispatch with cube and kg capacities, loading all 8,882 boxes of 32 days on 44 trucks, not 48
-    - Synced a Three.js trailer with airbags and load bars, SVG floor and MapLibre routes, covered by 32 Vitest tests
+    - Wrote a wall-building 3D packer, LIFO by stop, holding every box side within 3 in: loose boxes 68.5% to 0
+    - Added 2-truck VROOM dispatch with cube and kg capacities, loading all 8,882 boxes of 32 benchmark days on 47 trucks
+    - Synced a Three.js trailer with airbags, void fill and load bars, SVG floor and MapLibre routes; 37 Vitest tests
     bullets_3:
     - Built a route-aware trailer load planner in Next.js and TypeScript, routing stops via VROOM and HGV directions
-    - Wrote a wall-building 3D packer loading a 53 ft van LIFO by stop, with 75% support, braced stacks and CoG balance
-    - Added 2-truck VROOM dispatch with cube and kg capacities, loading all 8,882 boxes of 32 days on 44 trucks, not 48
+    - Wrote a wall-building 3D packer, LIFO by stop, holding every box side within 3 in: loose boxes 68.5% to 0
+    - Added 2-truck VROOM dispatch with cube and kg capacities, loading all 8,882 boxes of 32 benchmark days on 47 trucks
     bullets_2:
     - Built a route-aware trailer load planner in Next.js and TypeScript, routing stops via VROOM and HGV directions
-    - Wrote a wall-building 3D packer loading a 53 ft van LIFO by stop, with 75% support, braced stacks and CoG balance
+    - Wrote a wall-building 3D packer, LIFO by stop, holding every box side within 3 in: loose boxes 68.5% to 0
