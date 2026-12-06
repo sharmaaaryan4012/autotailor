@@ -65,6 +65,7 @@ from src.scraper.adapters import (
 )
 from src.scraper.state_manager import StateManager
 from src.scraper.ats_boards import fetch_greenhouse_text
+from src.scraper.university_boards import BOARD_SOURCES as UNIVERSITY_SOURCES, title_rejection as university_title_rejection
 from src.filtering.eligibility import (
     check_title_ineligibility,
     explain_eligibility,
@@ -240,7 +241,13 @@ def run_pipeline(
             state.mark_rejected(url, title, company, "FLAG", str(listing.flags))
             report.count(src, "rejected", "feed flag (no sponsorship / citizenship)")
             continue
-        bad_title = check_title_ineligibility(title)
+        if src in UNIVERSITY_SOURCES:
+            # Already filtered by university_boards, which keeps data analyst titles
+            # that the generic rules call non-technical.
+            reason = university_title_rejection(title)
+            bad_title = {"reason": "TITLE", "label": reason} if reason else None
+        else:
+            bad_title = check_title_ineligibility(title)
         if bad_title:
             state.mark_rejected(url, title, company, bad_title.get("reason", "TITLE"), title)
             report.count(src, "rejected", f"title: {bad_title.get('label', bad_title.get('reason', 'ineligible'))}")
@@ -271,7 +278,8 @@ def run_pipeline(
         cand.page_text = f"{l.title} at {l.company}\n\n{text}"
         cand.resolved_url = resolved
 
-        elig = explain_eligibility(cand.page_text, title=l.title)
+        elig = explain_eligibility(cand.page_text, title=l.title,
+                                   skip_title_check=l.source in UNIVERSITY_SOURCES)
         cand.eligibility = elig["status"]
         if elig["status"] in ("HARD_REJECT", "INELIGIBLE"):
             reason = elig.get("reason") or elig["status"]
@@ -465,7 +473,8 @@ def _parse_args() -> argparse.Namespace:
                         help="Also ask Gemini to classify relevance (off by default).")
     parser.add_argument("--source", "-s", default="all",
                         choices=["all", "simplify", "speedyapply_ai", "zapply_ds", "smartrecruiters", "raydar",
-                                 "company_boards", "greenhouse", "lever", "ashby"],
+                                 "company_boards", "greenhouse", "lever", "ashby",
+                                 "university_boards", "northwestern", "uiuc"],
                         help="Target one feed (default: all).")
     return parser.parse_args()
 
