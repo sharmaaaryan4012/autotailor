@@ -126,6 +126,7 @@ class _FakeUiucSession:
     def post(self, url, json=None, headers=None, timeout=None):
         assert url == "https://us.api.csod.com/rec-job-search/external/jobs"
         assert headers["Authorization"] == "Bearer tok123"
+        assert json["customFieldDropdowns"] == [{"id": 276, "options": [850]}]
         return _Resp(data=_uiuc_search(UIUC_ROWS if json["pageNumber"] == 1 else []), url=url)
 
 

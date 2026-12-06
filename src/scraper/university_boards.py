@@ -7,8 +7,8 @@ details_url, text, source), with the full job description already in `text`.
 
 uiuc         Cornerstone OnDemand career site (illinois.csod.com). The career site page
              embeds an anonymous bearer token in `csod.context`; with it the page's own
-             search API (POST <cloud>rec-job-search/external/jobs) lists every posting
-             with a short snippet, and Services/API/ATS/CareerSite/1/JobRequisitions/<id>
+             search API (POST <cloud>rec-job-search/external/jobs), filtered to Staff
+             positions, lists postings with a short snippet, and Services/API/ATS/CareerSite/1/JobRequisitions/<id>
              returns the full ad (summary, duties, qualifications).
 northwestern Oracle PeopleSoft Candidate Gateway (careers.northwestern.edu). The first
              request redirects to a cookie-check page; the second, with the session
@@ -109,6 +109,9 @@ def _session() -> requests.Session:
 
 UIUC_COMPANY = "University of Illinois Urbana-Champaign"
 _UIUC_SITE = "https://illinois.csod.com/ux/ats/careersite/1/home?c=illinois"
+# "Type of Position" = Staff, the same filter as the career site link
+# ...home?c=illinois&cfdd[0][id]=276&cfdd[0][options][0]=850 (849 is Faculty, 851 Temporary).
+_UIUC_STAFF_FILTER = [{"id": 276, "options": [850]}]
 _UIUC_APPLY = "https://illinois.csod.com/ux/ats/careersite/1/home/requisition/{id}?c=illinois"
 _UIUC_DETAILS = ("https://illinois.csod.com/Services/API/ATS/CareerSite/1/JobRequisitions/{id}"
                  "?useMobileAd=false&cultureId=1")
@@ -176,7 +179,7 @@ def fetch_uiuc(max_age_days: float, session: requests.Session | None = None) -> 
                 "cultureId": 1, "cultureName": "en-US", "searchText": "", "states": [],
                 "countryCodes": [], "cities": [], "placeID": "", "radius": None,
                 "postingsWithinDays": None, "customFieldCheckboxKeys": [],
-                "customFieldDropdowns": [], "customFieldRadios": []}
+                "customFieldDropdowns": _UIUC_STAFF_FILTER, "customFieldRadios": []}
         r = s.post(f"{cloud}rec-job-search/external/jobs", json=body, headers=auth, timeout=_TIMEOUT)
         r.raise_for_status()
         payload = r.json()
@@ -188,7 +191,7 @@ def fetch_uiuc(max_age_days: float, session: requests.Session | None = None) -> 
         page_no += 1
         if page_no > 20:
             break
-    logger.info("UIUC: %d postings listed", len(rows))
+    logger.info("UIUC: %d staff postings listed", len(rows))
 
     out = []
     for row in rows:
