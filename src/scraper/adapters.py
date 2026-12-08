@@ -1016,12 +1016,17 @@ def fetch_all_sources(
 
     target_src = (selected_source or "").strip().lower()
     board_only: set[str] | None = None
+    university_only: list[str] | None = None
     if target_src in ("greenhouse", "lever", "ashby"):
         board_only = {target_src}
         target_src = "company_boards"
+    elif target_src in ("northwestern", "uiuc"):
+        university_only = [target_src]
+        target_src = "university_boards"
     if target_src and target_src != "all":
         # Ensure target source dict exists and disable others
-        for k in ("simplify", "speedyapply_ai", "zapply_ds", "smartrecruiters", "raydar", "company_boards"):
+        for k in ("simplify", "speedyapply_ai", "zapply_ds", "smartrecruiters", "raydar", "company_boards",
+                  "university_boards"):
             if k not in src_cfg:
                 src_cfg[k] = {"enabled": False}
             src_cfg[k]["enabled"] = (k == target_src)
@@ -1087,6 +1092,30 @@ def fetch_all_sources(
             rows = fetch_company_boards(int(boards_cfg.get("max_age_days", 14)), only=board_only)
         except Exception as exc:
             logger.warning("Company boards failed: %s", exc)
+            rows = []
+        buckets.append([
+            JobListing(
+                company=r["company"],
+                title=r["title"],
+                location=r["location"],
+                apply_url=r["apply_url"],
+                age_label=(f"{int(r['age'])}d" if r["age"] >= 1 else f"{max(1, int(r['age'] * 24))}h"),
+                source=r["source"],
+                details_url=r["details_url"],
+                prefetched_text=r["text"],
+            )
+            for r in rows
+        ])
+
+    uni_cfg = src_cfg.get("university_boards", {"enabled": False})
+    if uni_cfg.get("enabled", False):
+        from src.scraper.university_boards import fetch_university_boards
+
+        try:
+            rows = fetch_university_boards(int(uni_cfg.get("max_age_days", 30)),
+                                           boards=university_only or uni_cfg.get("boards"))
+        except Exception as exc:
+            logger.warning("University boards failed: %s", exc)
             rows = []
         buckets.append([
             JobListing(

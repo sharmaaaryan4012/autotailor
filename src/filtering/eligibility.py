@@ -469,12 +469,14 @@ def evaluate_eligibility(job_text: str, title: str = "") -> str:
     return res["status"]
 
 
-def explain_eligibility(job_text: str, title: str = "") -> dict:
+def explain_eligibility(job_text: str, title: str = "", skip_title_check: bool = False) -> dict:
     """
     Detailed eligibility evaluation with pattern matching and rejection reasoning.
+    skip_title_check: the caller already judged the title with its own rules
+    (university boards); only the job text checks below run.
     """
     # ── Step 0: Title-Level Ineligibility ──────────────────────────────────
-    title_check = check_title_ineligibility(title, job_text)
+    title_check = None if skip_title_check else check_title_ineligibility(title, job_text)
     if title_check:
         logger.info(
             "%s [%s] matched pattern %r in title %r: %s",

@@ -35,7 +35,8 @@ Options (passed through to src.main)
   --min-fit N       Fit cutoff 0-100 (default 60, or MIN_FIT_SCORE in .env)
   --gemini          Also ask Gemini to classify relevance (off by default)
   --source NAME     One feed: simplify, speedyapply_ai, zapply_ds, smartrecruiters, raydar,
-                    company_boards (or just greenhouse / lever / ashby)
+                    company_boards (or just greenhouse / lever / ashby),
+                    university_boards (or just northwestern / uiuc)
 
 Examples
   ./run.sh live --dry-run          see what the next run would pick up
