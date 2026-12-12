@@ -14,16 +14,16 @@ projects:
     - [Swift, nlp, mobile]
     - [SwiftData, mobile, distributed_systems]
     bullets_4:
-    - Engineered a voice-to-CRM native iOS app in Swift 6 and FastAPI, turning voice memos into contacts in 1 LLM call
+    - Engineered a voice-to-CRM native iOS app in Swift and FastAPI, turning voice memos into confirmed contact updates
     - Enforced a bi-temporal Pydantic knowledge graph via Gemini constrained decoding, blocking stale-memory overwrites
-    - Built on-device iOS calendar entity extraction in Swift via Apple NLTagger, pushing meeting briefs 15 min ahead
+    - Built on-device iOS calendar entity extraction in Swift via Apple NLTagger, pushing meeting briefs 5 min ahead
     - Architected local-first SwiftData and Apple CloudKit persistence behind a stateless API, with no server database
     bullets_3:
-    - Engineered a voice-to-CRM native iOS app in Swift 6 and FastAPI, turning voice memos into contacts in 1 LLM call
+    - Engineered a voice-to-CRM native iOS app in Swift and FastAPI, turning voice memos into confirmed contact updates
     - Enforced a bi-temporal Pydantic knowledge graph via Gemini constrained decoding, blocking stale-memory overwrites
-    - Built on-device iOS calendar entity extraction in Swift via Apple NLTagger, pushing meeting briefs 15 min ahead
+    - Built on-device iOS calendar entity extraction in Swift via Apple NLTagger, pushing meeting briefs 5 min ahead
     bullets_2:
-    - Engineered a voice-to-CRM native iOS app in Swift 6 and FastAPI, turning voice memos into contacts in 1 LLM call
+    - Engineered a voice-to-CRM native iOS app in Swift and FastAPI, turning voice memos into confirmed contact updates
     - Enforced a bi-temporal Pydantic knowledge graph via Gemini constrained decoding, blocking stale-memory overwrites
   PLANSIGHT:
     header: <div class="row bold"><span>PlanSight | <a href="https://github.com/sharmaaaryan4012/plansight">github.com/sharmaaaryan4012/plansight</a></span><span>Nov 2026</span></div>
