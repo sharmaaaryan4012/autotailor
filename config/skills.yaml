@@ -44,7 +44,7 @@ skills:
   Python:
     row: SKILLS_LANG
     aliases: [python3]
-    evidence: [BASE, DEX, PLANSIGHT, SKYRIPPLE, TOUDM, NETRESCUE, PACKETLENS, QROUTE, BLENDR]
+    evidence: [BASE, DEX, PLANSIGHT, SKYRIPPLE, TOUDM, NETRESCUE, PACKETLENS, QROUTE, BLENDR, CATCHMENT]
   C++:
     row: SKILLS_LANG
     aliases: [cpp]
@@ -58,7 +58,7 @@ skills:
     evidence: [BASE, INDIAUNPACKED]
   TypeScript:
     row: SKILLS_LANG
-    evidence: [QROUTE, INDIAUNPACKED, SKYRIPPLE, STOWLINE]
+    evidence: [QROUTE, INDIAUNPACKED, SKYRIPPLE, STOWLINE, CATCHMENT]
   SQL:
     row: SKILLS_LANG
     evidence: [BASE, TOUDM, SKYRIPPLE]
@@ -85,7 +85,7 @@ skills:
   REST APIs:
     row: SKILLS_SWE
     aliases: [REST, RESTful, REST API, RESTful APIs, RESTful API]
-    evidence: [BASE, NEC_SWE, TOUDM, QROUTE, STOWLINE]
+    evidence: [BASE, NEC_SWE, TOUDM, QROUTE, STOWLINE, CATCHMENT]
   Docker:
     row: SKILLS_SWE
     aliases: [containers, containerization, docker-compose, docker compose]
@@ -204,10 +204,10 @@ skills:
     evidence: [BASE]
   NumPy:
     row: SKILLS_AI_ML
-    evidence: [QROUTE]
+    evidence: [QROUTE, CATCHMENT]
   pandas:
     row: SKILLS_AI_ML
-    evidence: [SKYRIPPLE, TOUDM]
+    evidence: [SKYRIPPLE, TOUDM, CATCHMENT]
   SciPy:
     row: SKILLS_AI_ML
     evidence: [TOUDM]
@@ -226,7 +226,7 @@ skills:
   Shapely:
     row: SKILLS_AI_ML
     aliases: [computational geometry, GIS, geospatial]
-    evidence: [PLANSIGHT]
+    evidence: [PLANSIGHT, CATCHMENT]
   librosa:
     row: SKILLS_AI_ML
     aliases: [audio signal processing, music information retrieval]
