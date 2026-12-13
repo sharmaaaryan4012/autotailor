@@ -5,7 +5,7 @@ priority: [TOUDM, SKYRIPPLE, PLANSIGHT, QROUTE, DEX, BLENDR, NETRESCUE, PACKETLE
 
 projects:
   DEX:
-    header: <div class="row bold"><span>Dex | <a href="https://dex.saaryan.com">dex.saaryan.com</a></span><span>Oct 2026 &ndash; Present</span></div>
+    header: <div class="row bold"><span>Dex | <a href="https://dex.saaryan.com">dex.saaryan.com</a></span><span>Nov 2026 &ndash; Present</span></div>
     skills: [Swift, SwiftUI, SwiftData, FastAPI, Pydantic, Gemini API, Python]
     topics: [mobile, llm, nlp, agents]
     bullet_tags:  # skills/topics per bullets_4 entry, same order; picks which bullets show
@@ -47,7 +47,7 @@ projects:
     - Developed an architectural floor-plan VLM pipeline in Gemini, extracting rooms, doors and connectivity graphs
     - Constructed a deterministic Shapely geometry engine on CPU, catching degenerate polygons and overlapping rooms
   SKYRIPPLE:
-    header: <div class="row bold"><span>SkyRipple | <a href="https://skyripple.saaryan.com">skyripple.saaryan.com</a></span><span>Oct 2026 &ndash; Nov 2026</span></div>
+    header: <div class="row bold"><span>SkyRipple | <a href="https://skyripple.saaryan.com">skyripple.saaryan.com</a></span><span>Aug 2026 &ndash; Oct 2026</span></div>
     skills: [Python, FastAPI, pandas, Apache Parquet, SQLite, Next.js, React, TypeScript, Gemini API, Pydantic]
     topics: [simulation, agents, llm, data_engineering, distributed_systems, data_visualization]
     bullet_tags:  # skills/topics per bullets_4 entry, same order; picks which bullets show
@@ -215,7 +215,7 @@ projects:
     - Built a route-aware trailer load planner in Next.js and TypeScript, routing stops via VROOM and HGV directions
     - Wrote a wall-building 3D packer, LIFO by stop, holding every box side within 3 in: loose boxes 68.5% to 0
   CATCHMENT:
-    header: <div class="row bold"><span>Catchment | <a href="https://github.com/sharmaaaryan4012/catchment">github.com/sharmaaaryan4012/catchment</a></span><span>Dec 2026 &ndash; Present</span></div>
+    header: <div class="row bold"><span>Catchment | <a href="https://github.com/sharmaaaryan4012/catchment">github.com/sharmaaaryan4012/catchment</a></span><span>Jan 2027</span></div>
     skills: [Python, TypeScript, pandas, NumPy, Shapely, REST APIs]
     topics: [simulation, statistics, data_engineering, algorithms, testing]
     bullet_tags:  # skills/topics per bullets_4 entry, same order; picks which bullets show
