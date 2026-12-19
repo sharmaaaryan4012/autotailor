@@ -17,3 +17,19 @@ bullets:
   INITECH_01: [SQL, R, statistics]
   INITECH_02: [pandas, data_engineering]
   INITECH_03: [analytics]
+
+# SAMPLE optional role: kept off unless the job title or JD calls for it.
+# See config/experience.yaml for how include_when works.
+optional_roles:
+  NORTHWIND:
+    block: |
+      <div class="row bold"><span>Northwind Partners</span><span>Boston, MA</span></div>
+      <div class="row"><span>Audit &amp; Assurance Intern</span><span>Jun 2026 &ndash; Aug 2026</span></div>
+      <ul>
+        <li><!-- ID: NORTHWIND_01 --> Mapped month-end close steps for 4 audit clients and flagged 9 candidates for automation</li>
+        <li><!-- ID: NORTHWIND_02 --> Wrote Excel macros that reconciled vendor ledgers, cutting a 5-hour weekly task to 20 minutes</li>
+      </ul>
+    include_when:
+      title_keywords: [audit, assurance, accounting, finance, consultant]
+      topics: [audit, business_automation]
+      min_score: 2.0

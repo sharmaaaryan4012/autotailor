@@ -10,6 +10,7 @@ You can pin exactly what you want:
   Projects: Sightline, LEDGERFLOW  (1 to 3 projects, IDs or names; the rest are auto-picked)
   Skills:   Swift, PyTorch, Go     (must be in config/skills.yaml; pinned skills go first)
   Exclude Projects / Exclude Skills: keep these off this resume
+  Add Experience / Exclude Experience: force an optional role (config/experience.yaml) on or off
 
 The only optional LLM call fills in Company/Role when those headers are blank, and
 those values are used only for the file name and the Discord message. Pass --no-llm
@@ -64,6 +65,7 @@ _HEADER_KEYS = {
     "order": "order", "project order": "order",
     "exclude projects": "exclude_projects", "exclude project": "exclude_projects",
     "exclude skills": "exclude_skills", "exclude skill": "exclude_skills",
+    "add experience": "add_experience", "exclude experience": "exclude_experience",
     "track": "track",
     "url": "url", "link": "url",
     "location": "location",
@@ -142,7 +144,7 @@ def parse_input_text(raw_text: str) -> dict:
     raw_text = raw_text.strip()
     data: dict = {
         "company": None, "title": None, "projects": [], "skills": [], "project_count": None, "order": None,
-        "exclude_projects": [], "exclude_skills": [],
+        "exclude_projects": [], "exclude_skills": [], "add_experience": [], "exclude_experience": [],
         "track": None, "url": None, "location": DEFAULT_LOCATION, "jd_text": "",
     }
 
@@ -173,7 +175,7 @@ def parse_input_text(raw_text: str) -> dict:
         val = m.group(2).strip()
         if not val:
             continue
-        if key in ("projects", "skills", "exclude_projects", "exclude_skills"):
+        if key in ("projects", "skills", "exclude_projects", "exclude_skills", "add_experience", "exclude_experience"):
             data[key].extend(_split_list(val))
         elif key == "project_count":
             if val not in ("2", "3"):
@@ -215,6 +217,8 @@ def tailor_manual(
     order: str | None = None,
     exclude_projects: list[str] | None = None,
     exclude_skills: list[str] | None = None,
+    add_experience: list[str] | None = None,
+    exclude_experience: list[str] | None = None,
     track: str | None = None,
     apply_url: str | None = None,
     location: str | None = DEFAULT_LOCATION,
@@ -235,6 +239,8 @@ def tailor_manual(
         strict=True,
         exclude_projects=exclude_projects,
         exclude_skills=exclude_skills,
+        add_experience=add_experience,
+        exclude_experience=exclude_experience,
     )
     base_path = get_base_resume_path()
     if not base_path.exists():
@@ -311,6 +317,10 @@ def print_inventory() -> None:
     for rid, row in inv.rows.items():
         names = [s.name for s in inv.skills.values() if s.row == rid]
         print(f"  {row.label}: {', '.join(names)}")
+    if inv.optional_roles:
+        print("\nOptional experience (on only when the job calls for it; 'Add Experience:' forces it):")
+        for r in inv.optional_roles.values():
+            print(f"  {r.id:<14} {r.display_name}")
     print("\nTo add a skill, put it in config/skills.yaml with the project or job that backs it up.")
 
 
@@ -329,10 +339,12 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="Project order: relevance (best match first, default) or recent (newest first)")
     parser.add_argument("--exclude-projects", help="Comma-separated projects to keep off the resume")
     parser.add_argument("--exclude-skills", help="Comma-separated skills to keep off the resume")
+    parser.add_argument("--add-experience", help="Optional roles to put on (config/experience.yaml), e.g. Deloitte")
+    parser.add_argument("--exclude-experience", help="Optional roles to keep off even if the JD calls for them")
     parser.add_argument("--batch", type=Path, metavar="DIR",
                         help="Tailor every .txt file in DIR (same format as manual_input.txt)")
     parser.add_argument("--project-count", type=int, choices=[2, 3],
-                        help="Force 2 projects (4+4 bullets) or 3 (4+3+2, the default)")
+                        help="Force 2 projects (4+4 bullets, 3+3 next to an optional role) or 3 (4+3+2, the default)")
     parser.add_argument("--track", choices=["ai", "ds", "AI_ENGINEERING", "DATA_SCIENCE"],
                         help="Track (only changes the certifications line)")
     parser.add_argument("--jd", help="Job description text")
@@ -380,6 +392,8 @@ def _run_one(parsed: dict, args: argparse.Namespace, output_path: str | None) ->
         order=args.order or parsed["order"],
         exclude_projects=merge(args.exclude_projects, "exclude_projects"),
         exclude_skills=merge(args.exclude_skills, "exclude_skills"),
+        add_experience=merge(args.add_experience, "add_experience"),
+        exclude_experience=merge(args.exclude_experience, "exclude_experience"),
         track=args.track or parsed["track"],
         apply_url=args.url or parsed["url"],
         location=args.location or parsed["location"],

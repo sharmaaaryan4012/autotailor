@@ -297,6 +297,14 @@ topics:
     aliases: [testing, test-driven, TDD, test coverage, QA automation]
   payments:
     aliases: [payments, fintech, billing, escrow, two-sided marketplace, data marketplace]
+  # The next three only decide whether the optional Deloitte role goes on (config/experience.yaml).
+  # Kept narrow on purpose: no bare "audit" (audit logs) or "assurance" (quality assurance).
+  audit:
+    aliases: [auditing, internal audit, external audit, financial audit, audit and assurance, audit & assurance, assurance services, internal controls, SOX, Sarbanes-Oxley, accounting, financial reporting, GAAP, IFRS, reconciliation, reconciliations, general ledger]
+  finance:
+    aliases: [finance, financial services, banking, investment banking, asset management, wealth management, private equity, FP&A, financial planning, financial analysis, financial modeling, corporate finance, treasury]
+  business_automation:
+    aliases: [process automation, workflow automation, business process automation, business processes, RPA, robotic process automation, VBA, Excel VBA, Excel macros, UiPath, Power Automate, Automation Anywhere, Blue Prism, process improvement]
 
 # Topics that push the track toward DATA_SCIENCE (used only to choose certifications).
 data_science_topics: [statistics, analytics, classical_ml]

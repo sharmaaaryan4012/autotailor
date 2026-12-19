@@ -193,6 +193,11 @@ topics:
     aliases: [payments, fintech, billing, ledger]
   testing:
     aliases: [testing, unit tests, test coverage]
+  # Used only to decide whether the optional NORTHWIND role goes on (experience.yaml).
+  audit:
+    aliases: [auditing, internal audit, internal controls, SOX, accounting, financial reporting, reconciliation]
+  business_automation:
+    aliases: [process automation, workflow automation, RPA, VBA, Excel macros]
 
 # Topics that push the track toward DATA_SCIENCE (the track only picks the certifications line).
 data_science_topics: [statistics, analytics, classical_ml]

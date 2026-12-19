@@ -9,7 +9,8 @@ It checks, in order:
   1. config/skills.yaml, projects.yaml and experience.yaml load and agree with each other
   2. the base resume has every slot the builder fills
   3. every project header and bullet renders on exactly one line (needs Playwright)
-  4. every project fits on one page in every slot of the 3-project layout (needs Playwright)
+  4. every project fits on one page in every slot of the 3-project layout, and next to
+     each optional role in the 2-project layout it gets (needs Playwright)
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ def missing_slots(base_content: str) -> list[str]:
 def unknown_experience_ids(inv: Inventory, base_content: str) -> list[str]:
     """experience.yaml entries whose bullet ID isn't in the base resume (likely a typo)."""
     present = set(re.findall(r"<!--\s*ID:\s*([A-Z0-9_]+)\s*-->", base_content))
+    present |= {b for r in inv.optional_roles.values() for b in r.bullet_ids}
     return sorted(set(inv.experience_tags) - present)
 
 
@@ -51,6 +53,7 @@ def wrapped_lines(inv: Inventory) -> list[str]:
         + "".join(f"<li>{b}</li>" for b in p.bullets[4]) + "</ul></div>"
         for p in inv.projects.values()
     )
+    body += "".join(f'<div class="p" data-id="{r.id}">{r.block}</div>' for r in inv.optional_roles.values())
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         page = browser.new_page()
@@ -71,7 +74,8 @@ def wrapped_lines(inv: Inventory) -> list[str]:
 
 
 def overflowing_layouts(inv: Inventory, base_content: str) -> list[tuple[str, ...]]:
-    """Render each project in each slot of the 3-project layout; return trios that spill to page 2."""
+    """Render each project in each slot of the 3-project layout, and each optional role with
+    project pairs in the layout it leaves room for; return combinations that spill to page 2."""
     from src.ai_tailor.builder import build_resume
     from src.ai_tailor.selector import plan_resume
     from src.renderer.pdf_generator import render_to_pdf
@@ -80,13 +84,16 @@ def overflowing_layouts(inv: Inventory, base_content: str) -> list[tuple[str, ..
     if len(ids) < 3:
         return []
     trios = {tuple(ids[(i + k) % len(ids)] for k in range(3)) for i in range(len(ids))}
+    pairs = {tuple(ids[(i + k) % len(ids)] for k in range(2)) for i in range(len(ids))}
+    cases = [(trio, None) for trio in sorted(trios)]
+    cases += [(pair, rid) for rid in inv.optional_roles for pair in sorted(pairs)]
     bad = []
     with tempfile.TemporaryDirectory() as tmp:
-        for trio in sorted(trios):
-            plan = plan_resume(inv, "", project_pins=list(trio))
+        for combo, rid in cases:
+            plan = plan_resume(inv, "", project_pins=list(combo), add_experience=[rid] if rid else None)
             html = build_resume(base_content, plan, inv)
             if not render_to_pdf(html, str(Path(tmp) / "check.pdf")):
-                bad.append(trio)
+                bad.append((rid, *combo) if rid else combo)
     return bad
 
 
@@ -106,7 +113,7 @@ def run(render: bool = True) -> int:
         say(False, str(exc))
         return problems
     say(True, f"config loads: {len(inv.skills)} skills, {len(inv.projects)} projects, "
-              f"{len(inv.experience_tags)} tagged experience bullets")
+              f"{len(inv.experience_tags)} tagged experience bullets, {len(inv.optional_roles)} optional roles")
 
     base = base_resume_path()
     if not base.exists():

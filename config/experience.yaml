@@ -19,3 +19,33 @@ bullets:
   NEC_SWE_01: [REST APIs]
   NEC_SWE_02: [REST APIs, data_engineering]
   NEC_SWE_03: []
+
+# =============================================================================
+# Optional roles: kept off the resume unless the job calls for them.
+# =============================================================================
+# A role goes on (at the top of Experience, so list the newest first) when:
+#   - a manual run says `Add Experience: <name>`, or
+#   - the job title has one of `title_keywords` as a whole word (any case), or
+#   - the JD's `topics` (from config/skills.yaml) add up to at least `min_score`.
+#     A topic scores 2.0 under requirements, 1.5 under responsibilities and 1.0
+#     elsewhere, so 2.0 means one requirement-level mention or two topics in passing.
+# `Exclude Experience: <name>` keeps it off. The role's lines (2 header rows plus its
+# bullets) come out of the projects section: a 2-bullet role leaves room for 2
+# projects at 3+3 bullets. Pinning 3 projects (or Project Count: 3) leaves it off.
+# Bullets are fixed text: <li><!-- ID: <ROLE>_<n> --> ...</li>, one line each.
+# =============================================================================
+optional_roles:
+  DELOITTE:
+    block: |
+      <div class="row bold"><span>Deloitte</span><span>Gurugram, India</span></div>
+      <div class="row"><span>Accounting &amp; Reporting Assurance Intern</span><span>May 2026 &ndash; Aug 2026</span></div>
+      <ul>
+        <li><!-- ID: DELOITTE_01 --> Partnered with the Director of Audit to identify automation opportunities across workflows for 5 clients</li>
+        <li><!-- ID: DELOITTE_02 --> Built a VBA pipeline automating 30% of deterministic tasks; cut name standardization from 6 hours to seconds</li>
+      </ul>
+    include_when:
+      title_keywords: [audit, auditor, assurance, accounting, accountant, finance, financial, fintech, controller,
+                       controllership, tax, risk advisory, advisory, consultant, consulting, business analyst,
+                       business systems analyst, process automation, automation analyst, RPA, FP&A]
+      topics: [audit, finance, business_automation]
+      min_score: 2.0

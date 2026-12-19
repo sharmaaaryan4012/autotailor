@@ -8,6 +8,9 @@ Priority, highest first:
   2. JD matches from jd_matcher (scored, never invented: only inventory entries)
   3. Defaults from config/skills.yaml and the project priority list
 
+Optional roles (config/experience.yaml `optional_roles`, e.g. an audit internship) go on
+only when the job title or the JD calls for them; their lines come out of the projects' budget.
+
 Project score = sum over the project's tagged skills/topics that the JD mentions of
     term_score * idf,   idf = ln(1 + N / projects_tagged_with_term)
 so a skill every project has (Python) counts for little, and a rare one (Qiskit) counts a lot.
@@ -16,6 +19,7 @@ so a skill every project has (Python) counts for little, and a rare one (Qiskit)
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 
 from src.ai_tailor.inventory import Inventory, TRACKS
@@ -23,8 +27,25 @@ from src.ai_tailor.jd_matcher import JDMatch, JDMatcher
 
 # Bullet layouts for the projects section. The page has room for 12 project lines
 # (headers + bullets, every bullet one line): 3 projects = 3 + 4+3+2 = 12 lines.
-# 2 projects can show at most 4+4 = 10 lines, so auto mode always picks 3.
-LAYOUTS: dict[int, tuple[int, ...]] = {2: (4, 4), 3: (4, 3, 2)}
+# 2 projects can show at most 4+4 = 10 lines, so auto mode picks 3 when they fit.
+# An optional role on the Experience side takes its lines (2 header rows + bullets) out
+# of this budget, and each count then uses the first layout on its ladder that fits:
+# a 2-bullet role leaves 8 lines, which is 2 projects at 3+3.
+PROJECT_LINES = 12
+LAYOUT_LADDER: dict[int, tuple[tuple[int, ...], ...]] = {
+    3: ((4, 3, 2), (3, 3, 2), (3, 2, 2), (2, 2, 2)),
+    2: ((4, 4), (4, 3), (3, 3), (3, 2), (2, 2)),
+}
+LAYOUTS: dict[int, tuple[int, ...]] = {n: ladder[0] for n, ladder in LAYOUT_LADDER.items()}
+
+
+def layout_lines(layout: tuple[int, ...]) -> int:
+    return len(layout) + sum(layout)
+
+
+def fit_layout(count: int, budget: int = PROJECT_LINES) -> tuple[int, ...] | None:
+    """Fullest layout for `count` projects within `budget` page lines, or None."""
+    return next((lay for lay in LAYOUT_LADDER.get(count, ()) if layout_lines(lay) <= budget), None)
 
 
 class SelectionError(ValueError):
@@ -49,6 +70,12 @@ class SkillChoice:
 
 
 @dataclass
+class RoleChoice:
+    id: str
+    reason: str          # added by you / title ... / JD asks for ...
+
+
+@dataclass
 class ResumePlan:
     track: str
     track_reason: str
@@ -61,6 +88,8 @@ class ResumePlan:
     excluded_projects: list[str] = field(default_factory=list)
     excluded_skills: list[str] = field(default_factory=list)
     experience_moves: list[str] = field(default_factory=list)   # filled in by builder
+    optional_roles: list[RoleChoice] = field(default_factory=list)
+    role_decisions: list[str] = field(default_factory=list)      # why each optional role is on or off
 
 
 # ── pins ───────────────────────────────────────────────────────────────────
@@ -217,7 +246,7 @@ def _rank(inv: Inventory, scores: dict[str, tuple[float, list[str]]]) -> list[st
 
 def choose_projects(inv: Inventory, match: JDMatch, pins: list[str],
                     count: int | None = None, exclude: list[str] | None = None,
-                    order: str = "relevance") -> list[ProjectChoice]:
+                    order: str = "relevance", budget: int = PROJECT_LINES) -> list[ProjectChoice]:
     if order not in ORDERS:
         raise SelectionError(f"Order must be one of {', '.join(ORDERS)}, got '{order}'")
     exclude = list(exclude or [])
@@ -234,16 +263,19 @@ def choose_projects(inv: Inventory, match: JDMatch, pins: list[str],
     if count is not None and len(pins) > count:
         raise SelectionError(f"{len(pins)} projects pinned but count is {count}")
 
+    if count is not None and fit_layout(count, budget) is None:
+        raise SelectionError(f"{count} projects don't fit next to the optional experience on one page")
     ranked = [pid for pid in _rank(inv, scores) if pid not in pins and pid not in exclude]
     if count is None:
-        filler = ranked[: 3 - len(pins)]
+        most = 3 if fit_layout(3, budget) else 2
+        filler = ranked[: max(most - len(pins), 0)]
         count = len(pins) + len(filler)
     else:
         filler = ranked[: count - len(pins)]
 
     chosen = pins + filler
     # Pins keep the user's order; auto picks are already best-first.
-    layout = LAYOUTS[count]
+    layout = fit_layout(count, budget)
     out: list[ProjectChoice] = []
     for pid, n_bullets in zip(chosen, layout):
         sc, matched = scores[pid]
@@ -260,6 +292,83 @@ def choose_projects(inv: Inventory, match: JDMatch, pins: list[str],
         # Same projects and bullet counts (the best match keeps the most bullets);
         # only the display order changes to newest first.
         out.sort(key=lambda c: (-(inv.projects[c.id].end_ordinal or 0), inv.priority.index(c.id)))
+    return out
+
+
+def _title_keyword(title: str | None, keywords: tuple[str, ...]) -> str | None:
+    for kw in keywords:
+        body = re.escape(kw).replace(r"\ ", r"[\s\-]+")
+        if title and re.search(rf"(?<![A-Za-z]){body}(?![A-Za-z])", title, re.I):
+            return kw
+    return None
+
+
+def choose_optional_roles(inv: Inventory, match: JDMatch, title: str | None,
+                          add: list[str], exclude: list[str], wanted_projects: int | None,
+                          strict: bool = True) -> tuple[list[RoleChoice], list[str]]:
+    """Decide which optional roles go on: ones you add, else ones whose title keywords
+    or JD topics fire. Auto picks give way when the projects you asked for need the room."""
+    clash = [r for r in add if r in exclude]
+    if clash:
+        raise SelectionError(f"Experience both added and excluded: {', '.join(clash)}")
+    chosen: list[RoleChoice] = []
+    decisions: list[str] = []
+    for r in inv.optional_roles.values():
+        if r.id in exclude:
+            decisions.append(f"{r.id} left off: excluded by you")
+            continue
+        if r.id in add:
+            chosen.append(RoleChoice(r.id, "added by you"))
+            continue
+        kw = _title_keyword(title, r.title_keywords)
+        if kw:
+            chosen.append(RoleChoice(r.id, f"title '{title}' says '{kw}'"))
+            continue
+        hits = {t: match.score("topic", t) for t in r.topics if match.score("topic", t)}
+        total = round(sum(hits.values()), 2)
+        if total >= r.min_score:
+            chosen.append(RoleChoice(r.id, "JD asks for " + ", ".join(f"#{t} {s:.2f}" for t, s in hits.items())
+                                     + f" (>= {r.min_score:g})"))
+        else:
+            why = f"JD topic score {total:g} < {r.min_score:g}" if hits else "no matching title or JD topics"
+            decisions.append(f"{r.id} left off: {why}")
+
+    def budget(roles: list[RoleChoice]) -> int:
+        return PROJECT_LINES - sum(inv.optional_roles[c.id].lines for c in roles)
+
+    need = wanted_projects or 2
+    if chosen and fit_layout(need, budget(chosen)) is None:
+        auto = [c for c in chosen if c.reason != "added by you"]
+        chosen = [c for c in chosen if c.reason == "added by you"]
+        for c in auto:
+            decisions.append(f"{c.id} left off: {c.reason}, but {need} projects leave no room")
+        if chosen and fit_layout(need, budget(chosen)) is None:
+            if strict:
+                raise SelectionError(f"{', '.join(c.id for c in chosen)} and {need} projects don't fit on one "
+                                     f"page; use Project Count: 2 or fewer pinned projects")
+            for c in chosen:
+                decisions.append(f"{c.id} left off: {need} projects leave no room")
+            chosen = []
+    decisions = [f"{c.id} added: {c.reason}" for c in chosen] + decisions
+    return chosen, decisions
+
+
+def resolve_role_names(inv: Inventory, names: list[str] | None, strict: bool = True,
+                       notes: list[str] | None = None) -> list[str]:
+    out: list[str] = []
+    for raw in names or []:
+        if not raw or not raw.strip():
+            continue
+        r = inv.resolve_optional_role(raw)
+        if r is None:
+            msg = f"Unknown optional experience '{raw}'. Valid: {', '.join(inv.optional_roles) or 'none'}"
+            if strict:
+                raise SelectionError(msg)
+            if notes is not None:
+                notes.append(msg)
+            continue
+        if r.id not in out:
+            out.append(r.id)
     return out
 
 
@@ -367,6 +476,8 @@ def plan_resume(
     order: str = "relevance",
     exclude_projects: list[str] | None = None,
     exclude_skills: list[str] | None = None,
+    add_experience: list[str] | None = None,
+    exclude_experience: list[str] | None = None,
 ) -> ResumePlan:
     """Decide everything that goes on the resume. Pure function of its inputs."""
     notes: list[str] = []
@@ -375,9 +486,15 @@ def plan_resume(
     skills = resolve_skill_pins(inv, skill_pins, strict=strict, notes=notes)
     ex_projects = resolve_project_pins(inv, exclude_projects, strict=strict, notes=notes, limit=None)
     ex_skills = resolve_skill_pins(inv, exclude_skills, strict=strict, notes=notes)
+    add_roles = resolve_role_names(inv, add_experience, strict=strict, notes=notes)
+    ex_roles = resolve_role_names(inv, exclude_experience, strict=strict, notes=notes)
+
+    wanted = project_count if project_count is not None else (len(projects) if len(projects) >= 2 else None)
+    roles, role_decisions = choose_optional_roles(inv, match, title, add_roles, ex_roles, wanted, strict=strict)
+    budget = PROJECT_LINES - sum(inv.optional_roles[c.id].lines for c in roles)
 
     chosen_projects = choose_projects(inv, match, projects, project_count, exclude=ex_projects,
-                                      order=(order or "relevance").strip().lower())
+                                      order=(order or "relevance").strip().lower(), budget=budget)
     rows, dropped = choose_skills(inv, match, skills, strict_pins=strict, exclude=ex_skills)
     resolved_track, track_reason = choose_track(inv, match, track, title)
     scores = {pid: s for pid, (s, _) in score_projects(inv, match).items()}
@@ -396,4 +513,6 @@ def plan_resume(
         notes=notes,
         excluded_projects=ex_projects,
         excluded_skills=ex_skills,
+        optional_roles=roles,
+        role_decisions=role_decisions,
     )

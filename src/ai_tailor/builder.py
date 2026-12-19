@@ -7,6 +7,8 @@ Turns a ResumePlan into resume HTML by filling the base resume's marked slots:
   <!-- ID: SKILLS_CERT -->                                                  certifications
   <!-- ID: PROJECTS_START -->                                               project blocks
 
+Optional roles the plan picked (config/experience.yaml) go at the top of Experience.
+
 Slots are replaced, never appended to. Every word placed comes verbatim from
 config/skills.yaml or config/projects.yaml, and a final audit re-checks that.
 """
@@ -17,7 +19,7 @@ import html
 import re
 
 from src.ai_tailor.inventory import Inventory, ROW_IDS
-from src.ai_tailor.selector import LAYOUTS, ResumePlan, tag_score
+from src.ai_tailor.selector import ResumePlan, tag_score
 
 PROJECTS_MARKER = "<!-- ID: PROJECTS_START -->"
 
@@ -57,6 +59,19 @@ def _experience_section(content: str) -> tuple[int, int] | None:
     return (m.start(1), m.end(1)) if m else None
 
 
+def add_optional_roles(content: str, plan: ResumePlan, inv: Inventory) -> str:
+    """Put each chosen optional role's block at the top of the Experience section,
+    in experience.yaml order (list the newest first)."""
+    if not plan.optional_roles:
+        return content
+    m = re.search(r"<h2>\s*Experience\s*</h2>\n?", content, re.IGNORECASE)
+    if not m:
+        raise BuildError("Base resume has no <h2>Experience</h2> section for optional roles")
+    picked = {c.id for c in plan.optional_roles}
+    blocks = "".join(r.block + "\n" for r in inv.optional_roles.values() if r.id in picked)
+    return content[:m.end()] + blocks + content[m.end():]
+
+
 def reorder_experience(content: str, plan: ResumePlan, inv: Inventory) -> str:
     """Within each role, keep the first bullet first and move JD-relevant bullets up.
     Bullets are never added, removed or changed."""
@@ -87,6 +102,7 @@ def reorder_experience(content: str, plan: ResumePlan, inv: Inventory) -> str:
 
 def build_resume(base_content: str, plan: ResumePlan, inv: Inventory) -> str:
     plan.experience_moves.clear()
+    base_content = add_optional_roles(base_content, plan, inv)
     content = reorder_experience(base_content, plan, inv)
     for rid in ROW_IDS:
         content = _fill_slot(content, rid, html.escape(", ".join(c.name for c in plan.skills[rid]), quote=False))
@@ -132,7 +148,7 @@ def audit(content: str, plan: ResumePlan, inv: Inventory, base_content: str | No
     for li in re.findall(r"<li>(.*?)</li>", section, re.DOTALL):
         if li.strip() not in allowed:
             problems.append(f"project bullet not in projects.yaml: {li.strip()[:80]}")
-    expected = sum(LAYOUTS[len(plan.projects)])
+    expected = sum(c.bullets for c in plan.projects)
     if len(re.findall(r"<li>", section)) != expected:
         problems.append(f"projects section must have exactly {expected} bullets")
 
@@ -174,6 +190,10 @@ def format_report(plan: ResumePlan, inv: Inventory, company: str = "", title: st
     if plan.excluded_projects:
         lines.append("Projects excluded by you: " + ", ".join(plan.excluded_projects))
     lines.append("")
+    if plan.role_decisions:
+        lines.append("Optional experience:")
+        lines.extend(f"  {d}" for d in plan.role_decisions)
+        lines.append("")
     if plan.experience_moves:
         lines.append("Experience bullets moved up for this JD:")
         lines.extend(f"  {m}" for m in plan.experience_moves)

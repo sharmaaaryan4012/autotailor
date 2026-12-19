@@ -14,7 +14,7 @@ flowchart TB
     subgraph CONFIG["Your configuration (the only source of resume content)"]
         SK["config/skills.yaml<br/>skills + evidence, topics, not_claimed"]
         PR["config/projects.yaml<br/>headers, 4 bullets each, tags"]
-        EX["config/experience.yaml<br/>tags for experience bullets"]
+        EX["config/experience.yaml<br/>tags for experience bullets,<br/>optional roles (e.g. Deloitte)"]
         BR["data/base_resumes/base_master.md<br/>education + experience with slots"]
         CP["config/candidate_profile.yaml<br/>name, contact, schools"]
         CO["config/companies.yaml<br/>Greenhouse / Lever / Ashby boards"]

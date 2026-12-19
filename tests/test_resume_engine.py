@@ -288,6 +288,66 @@ def test_excludes(inv):
         plan_resume(inv, "", project_pins=["SIGHTLINE"], exclude_projects=["sightline"])
 
 
+# ── optional experience ──────────────────────────────────────────────────────
+
+ML_JD = "Requirements:\n- PyTorch, deep learning, computer vision"
+AUDIT_JD = "Qualifications:\n- Background in accounting or internal audit\n- Python, SQL"
+
+
+def _experience(html: str) -> str:
+    return re.search(r"<h2>Experience</h2>(.*?)<h2>", html, re.S).group(1)
+
+
+def test_optional_role_loads(inv):
+    r = inv.optional_roles["NORTHWIND"]
+    assert r.bullet_ids == ("NORTHWIND_01", "NORTHWIND_02") and r.lines == 4
+    assert inv.resolve_optional_role("Northwind Partners").id == "NORTHWIND"
+
+
+def test_optional_role_stays_off_technical_roles(inv):
+    plan = plan_resume(inv, ML_JD, title="Machine Learning Engineer")
+    assert plan.optional_roles == [] and len(plan.projects) == 3
+    html = build_resume(TEMPLATE.read_text(encoding="utf-8"), plan, inv)
+    assert "Northwind" not in html
+    assert "NORTHWIND left off" in format_report(plan, inv)
+
+
+def test_optional_role_title_trigger_goes_first_and_shrinks_projects(inv):
+    plan = plan_resume(inv, ML_JD, title="Audit Analytics Intern")
+    assert [c.id for c in plan.optional_roles] == ["NORTHWIND"]
+    assert [c.bullets for c in plan.projects] == [3, 3]
+    html = build_resume(TEMPLATE.read_text(encoding="utf-8"), plan, inv)   # audit passes
+    exp = _experience(html)
+    assert exp.index("Northwind Partners") < exp.index("Acme Analytics")
+    assert "NORTHWIND added: title" in format_report(plan, inv)
+
+
+def test_optional_role_jd_trigger_needs_requirement_level_mention(inv):
+    assert [c.id for c in plan_resume(inv, AUDIT_JD, title="Data Analyst").optional_roles] == ["NORTHWIND"]
+    passing = "We sometimes touch accounting data.\nRequirements:\n- Python"
+    assert plan_resume(inv, passing, title="Data Analyst").optional_roles == []
+
+
+def test_optional_role_gives_way_to_three_projects(inv):
+    pins = ["SIGHTLINE", "LEDGERFLOW", "TRAILMAP"]
+    plan = plan_resume(inv, AUDIT_JD, title="Audit Intern", project_pins=pins)
+    assert plan.optional_roles == [] and len(plan.projects) == 3
+    assert any("leave no room" in d for d in plan.role_decisions)
+    with pytest.raises(SelectionError):
+        plan_resume(inv, "", project_count=3, add_experience=["Northwind"])
+
+
+def test_optional_role_add_and_exclude(inv):
+    plan = plan_resume(inv, ML_JD, add_experience=["northwind"])
+    assert [c.reason for c in plan.optional_roles] == ["added by you"]
+    plan = plan_resume(inv, AUDIT_JD, title="Audit Intern", exclude_experience=["NORTHWIND"])
+    assert plan.optional_roles == [] and len(plan.projects) == 3
+    with pytest.raises(SelectionError):
+        plan_resume(inv, "", add_experience=["Initrode"])
+    d = parse_input_text("Add Experience: Northwind\nExclude Experience: Other\n---\nJD")
+    assert d["add_experience"] == ["Northwind"] and d["exclude_experience"] == ["Other"]
+
+
 def test_parse_exclude_headers():
     d = parse_input_text("Exclude Projects: PacketLens\nExclude Skills: R, Java\n---\nJD")
     assert d["exclude_projects"] == ["PacketLens"]

@@ -54,7 +54,7 @@ autotailor/
 │   ├── candidate_profile.yaml          # Local, gitignored personal candidate profile
 │   ├── skills.yaml                     # Skills inventory: the only skills that can appear
 │   ├── projects.yaml                   # Project bank: fixed bullets + skill/topic/bullet tags
-│   ├── experience.yaml                 # Tags for experience bullets (reordering only)
+│   ├── experience.yaml                 # Tags for experience bullets (reordering only) + optional roles
 │   ├── job_search.yaml                 # Multi-feed job board sources & queries
 │   └── companies.yaml                  # Companies read from Greenhouse / Lever / Ashby
 │
@@ -274,7 +274,8 @@ Tailor a resume for any specific job description in seconds:
    Skills: Swift, Go            # put first on their lines; must exist in skills.yaml
    Exclude Projects: PacketLens # keep off this resume
    Exclude Skills: R
-   Project Count: 2             # 3 = 4+3+2 bullets (default), 2 = 4+4
+   Add Experience: Deloitte     # force an optional role on (Exclude Experience: keeps it off)
+   Project Count: 2             # 3 = 4+3+2 bullets (default), 2 = 4+4 (3+3 next to an optional role)
    Order: recent                # relevance (best match first, default) or recent (newest first)
    Track: ai                    # ai or ds, only changes certifications; blank = automatic
    ---
@@ -292,6 +293,7 @@ What the engine does for each JD:
 - **Projects**: pins first, then the best tag overlap with the JD (rare skills count more than common ones). Shown best match first; near-ties (within 10%) go to live sites, then newer projects. `Order: recent` shows newest first instead.
 - **Bullets**: each project's first bullet always shows; the other slots go to the bullets whose `bullet_tags` best match the JD. With no JD you get the hand-picked `bullets_2`/`bullets_3`.
 - **Experience**: never trimmed or reworded. Within each role the first bullet stays first and JD-relevant ones move up (tags in `config/experience.yaml`).
+- **Optional roles** (`optional_roles` in `config/experience.yaml`, e.g. the Deloitte audit internship): off by default. One goes on, at the top of Experience, when the job title has one of its `title_keywords` or its JD `topics` score at least `min_score` (2.0 = one requirement-level mention). Its lines come out of the projects section, so the resume drops to 2 projects at 3+3 bullets; pinning 3 projects leaves it off. The report says why it is on or off.
 - **Skills**: pins, always-on skills, JD matches, then defaults, within each line's character budget.
 - **Report** (`<pdf>.report.txt`): every pick and why, a **gap list** of tools the JD asks for that you don't claim (from `not_claimed` in `skills.yaml`), and an **ATS read-back** that extracts the PDF's text and links to confirm every skill, project name and link survived.
 

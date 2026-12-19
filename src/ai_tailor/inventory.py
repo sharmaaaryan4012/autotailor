@@ -5,6 +5,7 @@ Loads and validates the two sources of truth for resume content:
 
   config/skills.yaml    the only skills that may appear on a resume, each with evidence
   config/projects.yaml  the project bank (fixed bullets) plus each project's skill/topic tags
+  config/experience.yaml  experience bullet tags, plus optional roles added only when a job calls for them
 
 Validation runs on every load and fails loudly, so a typo in either file stops the
 pipeline instead of quietly producing a wrong resume.
@@ -107,6 +108,31 @@ class Project:
         return int(year) * 12 + month if month else None
 
 
+@dataclass(frozen=True)
+class OptionalRole:
+    """An experience entry kept off the resume unless the job calls for it
+    (config/experience.yaml `optional_roles`)."""
+    id: str
+    block: str                          # HTML: two header rows and a <ul> of bullets
+    title_keywords: tuple[str, ...]     # any of these as a whole word in the job title adds it
+    topics: tuple[str, ...]             # or these topics scoring at least min_score in the JD
+    min_score: float
+
+    @property
+    def bullet_ids(self) -> tuple[str, ...]:
+        return tuple(re.findall(r"<li><!--\s*ID:\s*([A-Z0-9_]+)\s*-->", self.block))
+
+    @property
+    def lines(self) -> int:
+        """Page lines the block takes: its two header rows plus one per bullet."""
+        return 2 + len(self.bullet_ids)
+
+    @property
+    def display_name(self) -> str:
+        m = re.search(r"<span>([^<]+)</span>", self.block)
+        return m.group(1).strip() if m else self.id
+
+
 @dataclass
 class Inventory:
     skills: dict[str, Skill]
@@ -118,6 +144,7 @@ class Inventory:
     data_science_topics: tuple[str, ...]
     experience_tags: dict[str, tuple[str, ...]] = field(default_factory=dict)
     experience_roles: tuple[str, ...] = ()
+    optional_roles: dict[str, OptionalRole] = field(default_factory=dict)
     not_claimed: tuple[str, ...] = ()
     _lookup: dict[str, str] = field(default_factory=dict, repr=False)
 
@@ -143,6 +170,14 @@ class Inventory:
 
     def suggest_projects(self, text: str) -> list[str]:
         return difflib.get_close_matches(text.upper(), list(self.projects), n=3, cutoff=0.5)
+
+    def resolve_optional_role(self, text: str) -> OptionalRole | None:
+        """Map an optional role's ID or company name ('Deloitte') to its entry."""
+        key = re.sub(r"[^a-z0-9]", "", text.lower())
+        for r in self.optional_roles.values():
+            if key in (r.id.lower(), re.sub(r"[^a-z0-9]", "", r.display_name.lower())):
+                return r
+        return None
 
 
 _MONTHS = {m: i for i, m in enumerate(
@@ -225,6 +260,17 @@ def load_inventory(skills_path: Path | str = SKILLS_PATH,
     ds_topics = _as_tuple(sdata.get("data_science_topics"))
     not_claimed = _as_tuple(sdata.get("not_claimed"))
     experience_tags = {str(k): _as_tuple(v) for k, v in (edata.get("bullets") or {}).items()}
+    optional_roles: dict[str, OptionalRole] = {}
+    for rid, spec in (edata.get("optional_roles") or {}).items():
+        spec = spec or {}
+        when = spec.get("include_when") or {}
+        optional_roles[str(rid)] = OptionalRole(
+            id=str(rid),
+            block=str(spec.get("block", "")).strip(),
+            title_keywords=_as_tuple(when.get("title_keywords")),
+            topics=_as_tuple(when.get("topics")),
+            min_score=float(when.get("min_score", 2.0)),
+        )
 
     # ── validation ─────────────────────────────────────────────────────────
     if set(rows) != set(ROW_IDS):
@@ -270,10 +316,26 @@ def load_inventory(skills_path: Path | str = SKILLS_PATH,
 
     for bid, tags in experience_tags.items():
         role = bid.rsplit("_", 1)[0]
-        if role not in experience_roles:
+        if role not in experience_roles and role not in optional_roles:
             errors.append(f"experience.yaml: '{bid}' should be <ROLE>_<n> with ROLE listed in skills.yaml "
                           f"experience_roles ({', '.join(experience_roles) or 'none listed'})")
         check_tags(f"experience bullet {bid}", role, tags)
+
+    for r in optional_roles.values():
+        if r.id in projects or r.id in experience_roles:
+            errors.append(f"optional role '{r.id}' clashes with a project or experience role ID")
+        if not r.block:
+            errors.append(f"optional role {r.id} has no block")
+        elif len(re.findall(r"<li>", r.block)) != len(r.bullet_ids) or not r.bullet_ids:
+            errors.append(f"optional role {r.id}: every bullet needs an <li><!-- ID: {r.id}_<n> --> comment")
+        for bid in r.bullet_ids:
+            if not re.fullmatch(rf"{r.id}_\d+", bid):
+                errors.append(f"optional role {r.id}: bullet ID '{bid}' should be {r.id}_<n>")
+        if not r.title_keywords and not r.topics:
+            errors.append(f"optional role {r.id}: include_when needs title_keywords or topics")
+        for t in r.topics:
+            if t not in topics:
+                errors.append(f"optional role {r.id}: include_when lists unknown topic '{t}'")
 
     for t in ds_topics:
         if t not in topics:
@@ -327,6 +389,7 @@ def load_inventory(skills_path: Path | str = SKILLS_PATH,
         data_science_topics=ds_topics,
         experience_tags=experience_tags,
         experience_roles=experience_roles,
+        optional_roles=optional_roles,
         not_claimed=not_claimed,
         _lookup=lookup,
     )

@@ -7,6 +7,8 @@
 #      Skills:   skills to put first on their Skills line, e.g. Swift, Go
 #                (must exist in config/skills.yaml, or the run stops)
 #      Exclude Projects / Exclude Skills: keep these off this resume
+#      Add Experience / Exclude Experience: force an optional role (config/experience.yaml)
+#                on or off. Blank = on only when the title or JD calls for it.
 #      Project Count: 3 (4+3+2 bullets, the default, fills the page) or 2 (4+4).
 #      Order:    relevance (best match first, default) or recent (newest first)
 #      Track:    ai or ds (only changes the certifications line). Blank = automatic.
@@ -19,6 +21,8 @@ Projects:
 Skills: 
 Exclude Projects: 
 Exclude Skills: 
+Add Experience: 
+Exclude Experience: 
 Project Count: 
 Order: 
 Track: 
