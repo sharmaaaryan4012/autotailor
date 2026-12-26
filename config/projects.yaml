@@ -11,17 +11,17 @@ projects:
     bullet_tags:  # skills/topics per bullets_4 entry, same order; picks which bullets show
     - [Swift, FastAPI, mobile, llm]
     - [Pydantic, Gemini API, llm, nlp]
-    - [Swift, nlp, mobile]
+    - [Swift, mobile]
     - [SwiftData, mobile, distributed_systems]
     bullets_4:
     - Engineered a voice-to-CRM native iOS app in Swift and FastAPI, turning voice memos into confirmed contact updates
     - Enforced a bi-temporal Pydantic knowledge graph via Gemini constrained decoding, blocking stale-memory overwrites
-    - Built on-device iOS calendar entity extraction in Swift via Apple NLTagger, pushing meeting briefs 5 min ahead
+    - Built on-device iOS calendar matching in Swift by attendee email and full name, pushing meeting briefs 5 min ahead
     - Architected local-first SwiftData and Apple CloudKit persistence behind a stateless API, with no server database
     bullets_3:
     - Engineered a voice-to-CRM native iOS app in Swift and FastAPI, turning voice memos into confirmed contact updates
     - Enforced a bi-temporal Pydantic knowledge graph via Gemini constrained decoding, blocking stale-memory overwrites
-    - Built on-device iOS calendar entity extraction in Swift via Apple NLTagger, pushing meeting briefs 5 min ahead
+    - Built on-device iOS calendar matching in Swift by attendee email and full name, pushing meeting briefs 5 min ahead
     bullets_2:
     - Engineered a voice-to-CRM native iOS app in Swift and FastAPI, turning voice memos into confirmed contact updates
     - Enforced a bi-temporal Pydantic knowledge graph via Gemini constrained decoding, blocking stale-memory overwrites
