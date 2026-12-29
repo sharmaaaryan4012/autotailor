@@ -5,7 +5,7 @@ priority: [TOUDM, SKYRIPPLE, PLANSIGHT, QROUTE, DEX, BLENDR, NETRESCUE, PACKETLE
 
 projects:
   DEX:
-    header: <div class="row bold"><span>Dex | <a href="https://dex.saaryan.com">dex.saaryan.com</a></span><span>Nov 2026 &ndash; Present</span></div>
+    header: <div class="row bold"><span>Howdy | <a href="https://howdy.saaryan.com">howdy.saaryan.com</a></span><span>Nov 2026 &ndash; Present</span></div>
     skills: [Swift, SwiftUI, SwiftData, FastAPI, Pydantic, Gemini API, Python]
     topics: [mobile, llm, nlp, agents]
     bullet_tags:  # skills/topics per bullets_4 entry, same order; picks which bullets show

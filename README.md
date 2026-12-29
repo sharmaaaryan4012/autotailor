@@ -270,7 +270,7 @@ Tailor a resume for any specific job description in seconds:
    ```text
    Company: Acme
    Role: ML Engineer
-   Projects: QROUTE, Dex        # 1 to 3 to force; the rest are picked from the JD
+   Projects: QROUTE, Howdy        # 1 to 3 to force; the rest are picked from the JD
    Skills: Swift, Go            # put first on their lines; must exist in skills.yaml
    Exclude Projects: PacketLens # keep off this resume
    Exclude Skills: R
