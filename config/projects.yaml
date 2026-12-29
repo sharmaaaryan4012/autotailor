@@ -6,25 +6,25 @@ priority: [TOUDM, SKYRIPPLE, PLANSIGHT, QROUTE, DEX, BLENDR, NETRESCUE, PACKETLE
 projects:
   DEX:
     header: <div class="row bold"><span>Howdy | <a href="https://howdy.saaryan.com">howdy.saaryan.com</a></span><span>Nov 2026 &ndash; Present</span></div>
-    skills: [Swift, SwiftUI, SwiftData, FastAPI, Pydantic, Gemini API, Python]
-    topics: [mobile, llm, nlp, agents]
+    skills: [Swift, SwiftUI, SwiftData, FastAPI, Pydantic, Gemini API, Python, pytest]
+    topics: [mobile, llm, nlp, audio, security, testing]
     bullet_tags:  # skills/topics per bullets_4 entry, same order; picks which bullets show
-    - [Swift, FastAPI, mobile, llm]
+    - [Swift, FastAPI, Gemini API, mobile, llm]
     - [Pydantic, Gemini API, llm, nlp]
-    - [Swift, mobile]
-    - [SwiftData, mobile, distributed_systems]
+    - [Swift, mobile, audio, distributed_systems]
+    - [SwiftData, FastAPI, pytest, security, testing]
     bullets_4:
-    - Engineered a voice-to-CRM native iOS app in Swift and FastAPI, turning voice memos into confirmed contact updates
-    - Enforced a bi-temporal Pydantic knowledge graph via Gemini constrained decoding, blocking stale-memory overwrites
-    - Built on-device iOS calendar matching in Swift by attendee email and full name, pushing meeting briefs 5 min ahead
-    - Architected local-first SwiftData and Apple CloudKit persistence behind a stateless API, with no server database
+    - Built an iOS app in Swift, FastAPI and Gemini that turns one voice note into reviewed profiles for each person met
+    - Constrained Gemini output to Pydantic schemas, then checked dates, emails and employers against the note in Python
+    - Engineered hands-free Siri capture on a locked iPhone, saving audio in 30-second pieces and queueing notes offline
+    - Paired on-device SwiftData storage with a stateless FastAPI API, adding App Attest verification and 361 pytest tests
     bullets_3:
-    - Engineered a voice-to-CRM native iOS app in Swift and FastAPI, turning voice memos into confirmed contact updates
-    - Enforced a bi-temporal Pydantic knowledge graph via Gemini constrained decoding, blocking stale-memory overwrites
-    - Built on-device iOS calendar matching in Swift by attendee email and full name, pushing meeting briefs 5 min ahead
+    - Built an iOS app in Swift, FastAPI and Gemini that turns one voice note into reviewed profiles for each person met
+    - Constrained Gemini output to Pydantic schemas, then checked dates, emails and employers against the note in Python
+    - Engineered hands-free Siri capture on a locked iPhone, saving audio in 30-second pieces and queueing notes offline
     bullets_2:
-    - Engineered a voice-to-CRM native iOS app in Swift and FastAPI, turning voice memos into confirmed contact updates
-    - Enforced a bi-temporal Pydantic knowledge graph via Gemini constrained decoding, blocking stale-memory overwrites
+    - Built an iOS app in Swift, FastAPI and Gemini that turns one voice note into reviewed profiles for each person met
+    - Constrained Gemini output to Pydantic schemas, then checked dates, emails and employers against the note in Python
   PLANSIGHT:
     header: <div class="row bold"><span>PlanSight | <a href="https://github.com/sharmaaaryan4012/plansight">github.com/sharmaaaryan4012/plansight</a></span><span>Nov 2026</span></div>
     skills: [Python, Gemini API, Pydantic, Shapely, Pillow, pytest]

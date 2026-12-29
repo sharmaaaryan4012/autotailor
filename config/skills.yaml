@@ -128,7 +128,7 @@ skills:
   pytest:
     row: SKILLS_SWE
     aliases: [unit testing, unit tests]
-    evidence: [PLANSIGHT, QROUTE]
+    evidence: [DEX, PLANSIGHT, QROUTE]
   Linux:
     row: SKILLS_SWE
     aliases: [Unix, POSIX]
