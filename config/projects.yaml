@@ -161,16 +161,16 @@ projects:
     - [data_engineering]
     - [Three.js, frontend, data_visualization]
     bullets_4:
-    - Shipped an Astro and Three.js site mapping who appoints whom in India, with 89 cited edges across 163 static pages
+    - Shipped an Astro and Three.js site mapping who appoints whom in India, with 109 cited edges across 165 static pages
     - Designed a build-time validator that blocks deploys on uncited edges, dangling references or bad seat totals
     - Fetched Parliament rosters via Digital Sansad APIs and verified 27 of 31 state Assemblies against official rolls
-    - Modeled Delhi's Central Vista in Three.js with instanced meshes and accessible labels, plus SVG hemicycles
+    - Modeled 36 Central Vista sites in Three.js on real map footprints, with trackpad, mouse and touch navigation
     bullets_3:
-    - Shipped an Astro and Three.js site mapping who appoints whom in India, with 89 cited edges across 163 static pages
+    - Shipped an Astro and Three.js site mapping who appoints whom in India, with 109 cited edges across 165 static pages
     - Designed a build-time validator that blocks deploys on uncited edges, dangling references or bad seat totals
     - Fetched Parliament rosters via Digital Sansad APIs and verified 27 of 31 state Assemblies against official rolls
     bullets_2:
-    - Shipped an Astro and Three.js site mapping who appoints whom in India, with 89 cited edges across 163 static pages
+    - Shipped an Astro and Three.js site mapping who appoints whom in India, with 109 cited edges across 165 static pages
     - Designed a build-time validator that blocks deploys on uncited edges, dangling references or bad seat totals
   BLENDR:
     header: <div class="row bold"><span>Blendr | <a href="https://blendr.saaryan.com">blendr.saaryan.com</a></span><span>Dec 2026</span></div>
